@@ -1,0 +1,305 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #020617;
+    color: #f1f5f9;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Broadcast Family Feud 3D tile flip */
+.feud-card-perspective {
+  perspective: 1000px;
+}
+
+.feud-card-inner {
+  transform-style: preserve-3d;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.feud-card-inner.is-flipped {
+  transform: rotateX(180deg);
+}
+
+.feud-card-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.feud-card-back {
+  transform: rotateX(180deg);
+}
+
+@keyframes strike-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-strike-pop {
+  animation: strike-pop 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* 3D Bingo Roulette Cage & Shaded Number Balls */
+.bingo-cage-stage {
+  perspective: 900px;
+}
+
+.bingo-cage-sphere {
+  transform-style: preserve-3d;
+  background: radial-gradient(
+    circle at 32% 28%,
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(56, 189, 248, 0.08) 38%,
+    rgba(15, 23, 42, 0.86) 82%,
+    rgba(2, 6, 23, 0.96) 100%
+  );
+  box-shadow:
+    inset -18px -22px 36px rgba(2, 6, 23, 0.85),
+    inset 14px 14px 28px rgba(251, 191, 36, 0.16),
+    0 24px 50px -12px rgba(2, 6, 23, 0.85);
+}
+
+.bingo-cage-wire {
+  transform-style: preserve-3d;
+  animation: bingo-wire-idle 18s linear infinite;
+}
+
+.bingo-cage-wire.is-spinning {
+  animation: bingo-wire-burst 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes bingo-wire-idle {
+  0% {
+    transform: rotateY(0deg) rotateX(12deg);
+  }
+  100% {
+    transform: rotateY(360deg) rotateX(12deg);
+  }
+}
+
+@keyframes bingo-wire-burst {
+  0% {
+    transform: rotateY(0deg) rotateZ(0deg) scale(1);
+  }
+  45% {
+    transform: rotateY(540deg) rotateZ(18deg) scale(1.04);
+  }
+  100% {
+    transform: rotateY(1080deg) rotateZ(0deg) scale(1);
+  }
+}
+
+@keyframes bingo-tumble-a {
+  0%, 100% { transform: translate3d(-18px, 14px, 0) rotate(0deg); }
+  25% { transform: translate3d(22px, -24px, 12px) rotate(90deg); }
+  50% { transform: translate3d(-10px, -28px, -8px) rotate(180deg); }
+  75% { transform: translate3d(16px, 18px, 10px) rotate(270deg); }
+}
+
+@keyframes bingo-tumble-b {
+  0%, 100% { transform: translate3d(20px, -10px, 0) rotate(0deg); }
+  33% { transform: translate3d(-26px, -16px, 14px) rotate(120deg); }
+  66% { transform: translate3d(8px, 24px, -10px) rotate(240deg); }
+}
+
+@keyframes bingo-ball-roll-out {
+  0% {
+    opacity: 0;
+    transform: translate3d(-90px, -48px, -40px) scale(0.32) rotate(-380deg);
+  }
+  58% {
+    opacity: 1;
+    transform: translate3d(6px, 8px, 12px) scale(1.07) rotate(18deg);
+  }
+  82% {
+    transform: translate3d(-3px, -2px, 0) scale(0.98) rotate(-5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+}
+
+.bingo-ball-roll {
+  animation: bingo-ball-roll-out 0.68s cubic-bezier(0.18, 0.95, 0.32, 1) forwards;
+}
+
+.bingo-ball-3d {
+  position: relative;
+  box-shadow:
+    inset -12px -16px 26px rgba(2, 6, 23, 0.78),
+    inset 9px 10px 18px rgba(255, 255, 255, 0.56),
+    inset 0 -3px 10px rgba(255, 255, 255, 0.14),
+    0 18px 30px -8px rgba(2, 6, 23, 0.92);
+}
+
+.bingo-ball-3d-sm {
+  position: relative;
+  box-shadow:
+    inset -5px -7px 11px rgba(2, 6, 23, 0.76),
+    inset 4px 4px 8px rgba(255, 255, 255, 0.52),
+    inset 0 -2px 5px rgba(255, 255, 255, 0.14),
+    0 7px 14px -3px rgba(2, 6, 23, 0.85);
+}
+
+.bingo-ball-medallion {
+  background: radial-gradient(
+    circle at 38% 32%,
+    #ffffff 0%,
+    #f1f5f9 55%,
+    #cbd5e1 100%
+  );
+  box-shadow:
+    inset 2px 3px 5px rgba(255, 255, 255, 0.95),
+    inset -2px -3px 6px rgba(15, 23, 42, 0.34),
+    0 2px 6px rgba(2, 6, 23, 0.45);
+}
+
+.bingo-ball-gloss {
+  background:
+    radial-gradient(
+      ellipse 42% 28% at 32% 22%,
+      rgba(255, 255, 255, 0.85) 0%,
+      rgba(255, 255, 255, 0.25) 45%,
+      transparent 75%
+    ),
+    radial-gradient(
+      circle at 72% 78%,
+      rgba(255, 255, 255, 0.18) 0%,
+      transparent 42%
+    );
+}
+
+.bingo-ball-shadow {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(2, 6, 23, 0.88) 0%,
+    rgba(2, 6, 23, 0.45) 55%,
+    transparent 76%
+  );
+}
+
+/* Deal or No Deal Suspense & Flashing Banker Offer */
+@keyframes dond-case-tremble {
+  0%, 100% { transform: translateX(0) rotate(0deg) scale(1.03); }
+  20% { transform: translateX(-3px) rotate(-1.5deg) scale(1.05); }
+  40% { transform: translateX(3px) rotate(1.5deg) scale(1.06); }
+  60% { transform: translateX(-2px) rotate(-1deg) scale(1.05); }
+  80% { transform: translateX(2px) rotate(1deg) scale(1.04); }
+}
+
+@keyframes dond-offer-flash {
+  0%, 100% {
+    box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5), 0 0 36px rgba(251, 191, 36, 0.35);
+    border-color: rgba(251, 191, 36, 0.95);
+  }
+  50% {
+    box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.55), 0 0 56px rgba(251, 191, 36, 0.65);
+    border-color: rgba(52, 211, 153, 0.95);
+  }
+}
+
+@keyframes dond-phone-ring {
+  0%, 100% { transform: rotate(0deg); }
+  15% { transform: rotate(-16deg) scale(1.08); }
+  30% { transform: rotate(16deg) scale(1.08); }
+  45% { transform: rotate(-12deg) scale(1.06); }
+  60% { transform: rotate(12deg) scale(1.06); }
+  75% { transform: rotate(-6deg); }
+}
+
+.dond-case-suspense {
+  animation: dond-case-tremble 0.42s ease-in-out infinite;
+}
+
+.dond-offer-flash-card {
+  animation: dond-offer-flash 1.15s ease-in-out infinite;
+}
+
+.dond-phone-ringing {
+  animation: dond-phone-ring 0.85s ease-in-out infinite;
+}
+
+/* 3D Metallic Briefcase Opening Spotlight */
+.dond-stage-case-perspective {
+  perspective: 1200px;
+}
+
+.dond-metallic-shell {
+  background: linear-gradient(
+    145deg,
+    #cbd5e1 0%,
+    #94a3b8 24%,
+    #e2e8f0 48%,
+    #64748b 76%,
+    #94a3b8 100%
+  );
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.75),
+    inset 0 -4px 8px rgba(15, 23, 42, 0.55),
+    0 24px 48px -12px rgba(2, 6, 23, 0.9);
+}
+
+.dond-metallic-rib {
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.22) 0px,
+    rgba(255, 255, 255, 0.22) 2px,
+    rgba(15, 23, 42, 0.14) 2px,
+    rgba(15, 23, 42, 0.14) 14px
+  );
+}
+
+.dond-stage-case-lid {
+  transform-origin: top center;
+  transform-style: preserve-3d;
+  transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: rotateX(0deg);
+}
+
+.dond-stage-case-lid.is-open {
+  transform: rotateX(-115deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feud-card-inner,
+  .dond-stage-case-lid {
+    transition: none;
+  }
+  .animate-strike-pop,
+  .bingo-cage-wire,
+  .bingo-tumble-ball-a,
+  .bingo-tumble-ball-b,
+  .bingo-ball-roll,
+  .dond-case-suspense,
+  .dond-offer-flash-card,
+  .dond-phone-ringing {
+    animation: none;
+  }
+}

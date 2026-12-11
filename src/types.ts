@@ -1,0 +1,671 @@
+export type GameMode =
+  | 'jeopardy'
+  | 'family_feud'
+  | 'millionaire'
+  | 'the_floor'
+  | 'bingo'
+  | 'deal_or_no_deal';
+
+export type JeopardyQuestionType =
+  | 'identification'
+  | 'multiple_choice'
+  | 'true_false'
+  | 'fill_in_the_blank';
+
+export interface JeopardyClue {
+  id: string;
+  value: number;
+  questionType: JeopardyQuestionType;
+  clue: string;
+  answer: string;
+  options?: string[];
+  isDailyDouble?: boolean;
+}
+
+export interface JeopardyCategory {
+  id: string;
+  title: string;
+  clues: JeopardyClue[];
+}
+
+export interface JeopardySettings {
+  buzzerTimerSec: number;
+  answerTimerSec: number;
+  stealTimerSec: number;
+  maxStealsPerQuestion: number; // 0 = disabled, 1..5, -1 = unlimited
+  answersInQuestionFormat: boolean;
+}
+
+export interface FamilyFeudAnswer {
+  id: string;
+  text: string;
+  points: number;
+}
+
+export interface FamilyFeudRound {
+  id: string;
+  prompt: string;
+  multiplier: 1 | 2 | 3;
+  answers: FamilyFeudAnswer[];
+}
+
+export interface FastMoneyPrompt {
+  id: string;
+  prompt: string;
+  topAnswers: { text: string; points: number }[];
+}
+
+export interface FamilyFeudSettings {
+  faceOffTimerSec: number;
+  turnAnswerTimerSec: number;
+  stealTimerSec: number;
+  fastMoneyEnabled: boolean;
+  fastMoneyTimer1Sec: number;
+  fastMoneyTimer2Sec: number;
+  fastMoneyTargetScore: number;
+  fastMoneyBonusAmount: number;
+  defaultTeamAName: string;
+  defaultTeamBName: string;
+}
+
+export interface MillionaireQuestion {
+  id: string;
+  question: string;
+  options: [string, string, string, string];
+  correctIndex: 0 | 1 | 2 | 3;
+  explanation?: string;
+}
+
+export interface MillionaireSettings {
+  ladder: number[]; // 15 prize tiers in Philippine Peso
+  safeHavenIndices: number[]; // 0-indexed checkpoints (default [4, 9] = Q5 & Q10)
+  questionTimerSec: number; // 0 = untimed classic
+  phoneFriendTimerSec: number;
+  audiencePollTimerSec: number;
+}
+
+export type FloorCategoryType =
+  | 'flags'
+  | 'landmarks'
+  | 'food'
+  | 'animals'
+  | 'brands'
+  | 'music'
+  | 'science'
+  | 'sports'
+  | 'movies'
+  | 'philippines'
+  | 'objects'
+  | 'mythology'
+  | 'custom';
+
+export type FloorPromptType = 'flag' | 'visual_card' | 'image' | 'clue';
+
+export interface FloorItem {
+  id: string;
+  promptType: FloorPromptType;
+  visualCode?: string; // e.g. ISO country code 'JP' for flags or icon keyword
+  imageUrl?: string;
+  prompt: string;
+  hint?: string;
+  answer: string;
+}
+
+export interface FloorCategory {
+  id: string;
+  title: string;
+  categoryType: FloorCategoryType;
+  items: FloorItem[];
+}
+
+export interface FloorSettings {
+  startingClockSec: number; // default 45, changeable
+  passPenaltySec: number; // default 3
+  duelWinPrize: number; // default 5000 PHP
+}
+
+export type BingoVariant = 'standard' | 'speed_30' | 'lucky_90' | 'golden_jackpot';
+
+export type BingoPattern =
+  | 'any_line'
+  | 'two_lines'
+  | 'four_corners'
+  | 'x_pattern'
+  | 'plus_pattern'
+  | 'outer_frame'
+  | 'letter_t'
+  | 'letter_l'
+  | 'blackout';
+
+export interface BingoRoundConfig {
+  roundNumber: number;
+  pattern: BingoPattern;
+  prize: number;
+}
+
+export interface BingoSettings {
+  variant: BingoVariant;
+  rounds: BingoRoundConfig[];
+  autoDrawSec: number; // 0 = manual spin by host
+}
+
+export type DealOrNoDealVariant = 'original' | 'syndicate' | 'briefcase_battle';
+
+export interface DealOrNoDealSettings {
+  variant: DealOrNoDealVariant;
+  caseValues: number[]; // 26 Philippine Peso values
+  roundQuotas: number[]; // Cases opened per round (default [6,5,4,3,2,1,1,1,1])
+  voteTimerSec: number; // Default 15s for Syndicate Deal vote & Briefcase Battle offers
+  tieBreaker: 'no_deal' | 'captain'; // Syndicate tie-breaker rule
+  sideBetEnabled: boolean; // Syndicate optional side-bet twist
+  sideBetMultiplier: number; // Bonus multiplier e.g. 1.5x if side-bet reaches Final 2
+}
+
+export interface GameTemplate {
+  id: string;
+  title: string;
+  description: string;
+  mode: GameMode;
+  createdAt: string;
+  updatedAt: string;
+  isBuiltIn?: boolean;
+  hasLockPin?: boolean;
+  jeopardy?: {
+    categories: JeopardyCategory[];
+    settings: JeopardySettings;
+  };
+  familyFeud?: {
+    rounds: FamilyFeudRound[];
+    fastMoneyPrompts: FastMoneyPrompt[];
+    settings: FamilyFeudSettings;
+  };
+  millionaire?: {
+    questions: MillionaireQuestion[];
+    settings: MillionaireSettings;
+  };
+  theFloor?: {
+    categories: FloorCategory[];
+    settings: FloorSettings;
+  };
+  bingo?: {
+    settings: BingoSettings;
+  };
+  dealOrNoDeal?: {
+    settings: DealOrNoDealSettings;
+  };
+}
+
+export interface LivePlayer {
+  id: string;
+  name: string;
+  team: 'A' | 'B' | null;
+  score: number;
+  connected: boolean;
+  joinedAt: number;
+}
+
+export type SessionPhase =
+  | 'lobby'
+  | 'jeopardy_board'
+  | 'jeopardy_daily_double'
+  | 'jeopardy_clue'
+  | 'feud_faceoff'
+  | 'feud_play_or_pass'
+  | 'feud_play'
+  | 'feud_steal'
+  | 'feud_round_end'
+  | 'feud_fast_money'
+  | 'millionaire_hot_seat'
+  | 'floor_grid'
+  | 'floor_duel'
+  | 'bingo_playing'
+  | 'bingo_round_end'
+  | 'dond_setup'
+  | 'dond_picking'
+  | 'dond_opening'
+  | 'dond_offer'
+  | 'dond_final_choice'
+  | 'dond_final_reveal'
+  | 'game_over';
+
+export type SoundEffectName =
+  | 'tick'
+  | 'buzzer'
+  | 'correct'
+  | 'wrong'
+  | 'strike'
+  | 'reveal'
+  | 'daily_double'
+  | 'final_answer'
+  | 'applause'
+  | 'sad_trombone'
+  | 'ball_spin'
+  | 'dond_phone_ring'
+  | 'dond_suspense'
+  | 'dond_case_good'
+  | 'dond_case_bad'
+  | 'victory';
+
+export interface ActiveJeopardyClueView {
+  categoryId: string;
+  categoryTitle: string;
+  clueId: string;
+  value: number;
+  questionType: JeopardyQuestionType;
+  clue: string;
+  options?: string[];
+  isDailyDouble: boolean;
+  answer: string | null; // null for projector/players until revealed
+  answerRevealed: boolean;
+}
+
+export interface JeopardyLiveState {
+  categories: {
+    id: string;
+    title: string;
+    clues: {
+      id: string;
+      value: number;
+      revealed: boolean;
+      questionType: JeopardyQuestionType;
+    }[];
+  }[];
+  settings: JeopardySettings;
+  activeClue: ActiveJeopardyClueView | null;
+  buzzerOpen: boolean;
+  activeRespondentId: string | null;
+  attemptedPlayerIds: string[];
+  stealWindowOpen: boolean;
+  stealsRemaining: number;
+  wagerAmount: number;
+  timerEndsAt: number | null;
+  timerDurationSec: number;
+  lastOutcome: {
+    correct: boolean;
+    playerName: string;
+    delta: number;
+    timestamp: number;
+  } | null;
+}
+
+export interface FeudTileView {
+  id: string;
+  index: number;
+  revealed: boolean;
+  text: string | null; // null for projector/players when hidden
+  points: number | null; // null for projector/players when hidden
+}
+
+export interface FastMoneyEntry {
+  promptId: string;
+  prompt: string;
+  answer1: string;
+  points1: number;
+  revealed1: boolean;
+  answer2: string;
+  points2: number;
+  revealed2: boolean;
+}
+
+export interface FamilyFeudLiveState {
+  currentRoundIndex: number;
+  totalRounds: number;
+  roundPrompt: string;
+  multiplier: 1 | 2 | 3;
+  tiles: FeudTileView[];
+  potScore: number;
+  strikes: number;
+  strikeFlashNonce: number;
+  controllingTeam: 'A' | 'B' | null;
+  faceOffBuzzerOpen: boolean;
+  faceOffWinnerId: string | null;
+  faceOffWinnerTeam: 'A' | 'B' | null;
+  faceOffParticipants: { A: string | null; B: string | null };
+  faceOffStage: 'waiting_buzz' | 'second_chance' | 'resolved';
+  faceOffAttempts: {
+    team: 'A' | 'B';
+    playerId: string;
+    playerName: string;
+    tileIndex: number | null;
+    points: number;
+  }[];
+  faceOffActiveTeam: 'A' | 'B' | null;
+  stealAttempted: boolean;
+  roundWinnerTeam: 'A' | 'B' | null;
+  timerEndsAt: number | null;
+  timerDurationSec: number;
+  settings: FamilyFeudSettings;
+  fastMoney?: {
+    phase: 'voting' | 'p1_playing' | 'p2_playing' | 'host_reveal' | 'complete';
+    qualifyingTeam: 'A' | 'B';
+    candidateVotes: Record<string, string>;
+    player1Id: string | null;
+    player2Id: string | null;
+    activePlayerSlot: 1 | 2;
+    player1Name: string;
+    player2Name: string;
+    hidePlayer1FromProjector: boolean;
+    timerRunning: boolean;
+    timerEndsAt: number | null;
+    timerDurationSec: number;
+    activePromptIndex: number;
+    passedPromptIndices: number[];
+    completedPromptIndices: number[];
+    revealCursor: number;
+    entries: FastMoneyEntry[];
+    totalScore: number;
+    bonusAwarded: boolean;
+    topAnswersByPrompt?: { text: string; points: number }[][]; // Host only
+  };
+}
+
+export interface MillionaireLiveState {
+  currentQuestionIndex: number;
+  totalQuestions: number;
+  ladder: number[];
+  safeHavenIndices: number[];
+  hotSeatPlayerId: string | null;
+  fastestFingerOpen: boolean;
+  fastestFingerWinnerId: string | null;
+  activeQuestion: {
+    id: string;
+    question: string;
+    options: [string, string, string, string];
+    eliminatedIndices: number[];
+    correctIndex: number | null; // null for projector/players until resultRevealed
+    explanation: string | null;
+  } | null;
+  lockedOptionIndex: number | null;
+  resultRevealed: boolean;
+  outcome: 'none' | 'correct' | 'wrong' | 'walked_away' | 'millionaire';
+  currentWinnings: number;
+  guaranteedWinnings: number;
+  lifelines: {
+    fiftyFiftyUsed: boolean;
+    phoneFriendUsed: boolean;
+    askAudienceUsed: boolean;
+  };
+  audiencePoll: {
+    open: boolean;
+    votes: [number, number, number, number];
+    votedPlayerIds: string[];
+    endsAt: number | null;
+  } | null;
+  phoneFriendEndsAt: number | null;
+  questionTimerEndsAt: number | null;
+  settings: MillionaireSettings;
+  completedRuns: {
+    playerId: string;
+    playerName: string;
+    winnings: number;
+    reachedQuestion: number;
+    outcome: 'walked_away' | 'wrong' | 'millionaire';
+  }[];
+}
+
+export interface TheFloorLiveState {
+  categories: {
+    id: string;
+    title: string;
+    categoryType: FloorCategoryType;
+    itemCount: number;
+    ownerPlayerId: string | null;
+    ownerName: string | null;
+    conquered: boolean;
+  }[];
+  settings: FloorSettings;
+  activeDuel: {
+    categoryId: string;
+    categoryTitle: string;
+    categoryType: FloorCategoryType;
+    playerAId: string;
+    playerAName: string;
+    playerBId: string;
+    playerBName: string;
+    activeTurn: 'A' | 'B';
+    clockAMs: number;
+    clockBMs: number;
+    startingClockSec: number;
+    paused: boolean;
+    currentItem: {
+      id: string;
+      promptType: FloorPromptType;
+      visualCode?: string;
+      imageUrl?: string;
+      prompt: string;
+      hint?: string;
+      answer: string | null; // null for projector/players until resolved
+    } | null;
+    lastResolved: {
+      text: string;
+      action: 'correct' | 'pass';
+      timestamp: number;
+    } | null;
+    lastPenaltyNonce: number;
+    lastPenaltyTurn: 'A' | 'B' | null;
+    solvedA: number;
+    solvedB: number;
+    passesA: number;
+    passesB: number;
+    winnerSide: 'A' | 'B' | null;
+    winnerName: string | null;
+    loserName: string | null;
+  } | null;
+  challengerBuzzOpen: boolean;
+  challengerBuzzWinner?: { id: string; name: string } | null;
+  completedDuels: {
+    categoryTitle: string;
+    winnerName: string;
+    loserName: string;
+    prize: number;
+    timeRemainingSec: number;
+  }[];
+}
+
+export interface BingoPlayerCardState {
+  playerId: string;
+  playerName: string;
+  code: string;
+  gridSize: 3 | 5;
+  headers: string[];
+  cells: (number | null)[];
+  markedIndices: number[];
+  remainingToBingo: number;
+  matchedCount: number;
+  falseClaimsCount: number;
+}
+
+export interface BingoWinnerInfo {
+  roundNumber: number;
+  playerId: string;
+  playerName: string;
+  prizeAwarded: number;
+  goldenBonusApplied: boolean;
+  pattern: BingoPattern;
+  cardCode: string;
+  gridSize: 3 | 5;
+  headers: string[];
+  cells: (number | null)[];
+  markedIndices: number[];
+  winningIndices: number[];
+  timestamp: number;
+}
+
+export interface BingoClosenessRank {
+  rank: number;
+  playerId: string;
+  playerName: string;
+  remainingToBingo: number;
+  matchedCount: number;
+  score: number;
+  cardCode: string;
+  isWinner: boolean;
+}
+
+export interface BingoLiveState {
+  variant: BingoVariant;
+  settings: BingoSettings;
+  currentRoundIndex: number;
+  totalRounds: number;
+  currentPattern: BingoPattern;
+  currentPrize: number;
+  maxNumber: 30 | 75 | 90;
+  gridSize: 3 | 5;
+  headers: string[];
+  drawnNumbers: number[];
+  latestBall: {
+    number: number;
+    label: string;
+    spinNonce: number;
+    isGolden: boolean;
+  } | null;
+  goldenNumbers: number[];
+  autoDrawActive: boolean;
+  autoDrawSec: number;
+  cardsLocked: boolean;
+  playerCards: Record<string, BingoPlayerCardState>;
+  lastWinner: BingoWinnerInfo | null;
+  falseBingoAlert: {
+    nonce: number;
+    playerId: string;
+    playerName: string;
+    lostNumber: number | null;
+    replacedWithNumber: number | null;
+  } | null;
+  closenessRankings: BingoClosenessRank[];
+  roundWinners: BingoWinnerInfo[];
+}
+
+export interface DealOrNoDealCaseView {
+  caseNumber: number; // 1..26
+  opened: boolean;
+  value: number | null; // null until opened
+  isPersonalOrLucky: boolean;
+  revealedOwnerName: string | null; // revealed in Briefcase Battle when player deals or finishes
+}
+
+export interface DealOrNoDealBoardTier {
+  amount: number;
+  remaining: boolean;
+}
+
+export interface DealOrNoDealBattleRosterEntry {
+  playerId: string;
+  playerName: string;
+  hasClaimedCase: boolean;
+  status: 'picking' | 'active' | 'dealt' | 'opened';
+  dealChoice: 'deal' | 'no_deal' | null;
+  revealedCaseNumber: number | null;
+  revealedValue: number | null;
+  finalPayout: number;
+}
+
+export interface DealOrNoDealLiveState {
+  variant: DealOrNoDealVariant;
+  settings: DealOrNoDealSettings;
+  cases: DealOrNoDealCaseView[];
+  ladder: DealOrNoDealBoardTier[];
+  currentRoundIndex: number;
+  casesRemainingInRound: number;
+  // Original & Syndicate
+  personalCaseNumber: number | null; // Original player case or Syndicate Lucky Case
+  activePlayerId: string | null; // Original main player OR Syndicate rotating picker
+  activePlayerName: string | null;
+  teamCaptainPlayerId: string | null;
+  teamCaptainPlayerName: string | null;
+  // Opening suspense state
+  openingCaseNumber: number | null;
+  openingIsPersonal: boolean;
+  openingEndsAt: number | null;
+  openingStage: 'hinging' | 'revealed' | null;
+  openingRevealedValue: number | null;
+  openingByName: string;
+  lastOpenedCase: {
+    caseNumber: number;
+    value: number;
+    reaction: 'good' | 'bad' | 'neutral';
+    openedBy: string;
+    nonce: number;
+  } | null;
+  // Banker Offer state
+  bankerOffer: number | null;
+  offerFlashNonce: number;
+  bankerPhoneRinging: boolean;
+  offerHistory: { round: number; offer: number }[];
+  // Syndicate Setup & Voting
+  luckyCaseVotes: Record<string, number>;
+  voteEndsAt: number | null;
+  dealVotesCount: number;
+  noDealVotesCount: number;
+  totalEligibleVoters: number;
+  votesRevealed: boolean;
+  revealedDealVotes: Record<string, 'deal' | 'no_deal'> | null;
+  awaitingCaptainTieBreak: boolean;
+  myVote: 'deal' | 'no_deal' | null;
+  mySideBetCase: number | null;
+  sideBetWinners: {
+    playerId: string;
+    playerName: string;
+    caseNumber: number;
+    bonusApplied: boolean;
+    payout: number;
+  }[];
+  // Briefcase Battle
+  myClaimedCase: number | null;
+  myPrivateOffer: number | null;
+  myBattleStatus: 'picking' | 'active' | 'dealt' | 'opened' | null;
+  myBattleDecision: 'deal' | 'no_deal' | null;
+  battleRoster: DealOrNoDealBattleRosterEntry[];
+  // Final outcome banner
+  outcomeSummary: {
+    headline: string;
+    subtext: string;
+    totalPot: number;
+    personalCaseValue: number | null;
+  } | null;
+}
+
+export interface LiveSessionState {
+  pin: string;
+  gameId: string;
+  gameTitle: string;
+  mode: GameMode;
+  phase: SessionPhase;
+  players: LivePlayer[];
+  teamNames: { A: string; B: string };
+  teamScores: { A: number; B: number };
+  jeopardy?: JeopardyLiveState;
+  familyFeud?: FamilyFeudLiveState;
+  millionaire?: MillionaireLiveState;
+  theFloor?: TheFloorLiveState;
+  bingo?: BingoLiveState;
+  dealOrNoDeal?: DealOrNoDealLiveState;
+  howToPlaySync: {
+    open: boolean;
+    playing: boolean;
+    slideIndex: number;
+  };
+  soundCue?: {
+    nonce: number;
+    effect: SoundEffectName;
+  };
+  confettiNonce: number;
+  sessionClosed: boolean;
+  createdAt: number;
+}
+
+export interface MatchHistoryRecord {
+  id: string;
+  pin: string;
+  gameTitle: string;
+  mode: GameMode;
+  completedAt: string;
+  winnerName: string;
+  winnerScore: number;
+  standings: {
+    rank: number;
+    name: string;
+    team?: string;
+    score: number;
+  }[];
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Game Night Live",
+  "description": "Real-time multiplayer Jeopardy, Family Feud, and Who Wants to Be a Millionaire live game show platform with AI question generation, wireless phone buzzers, and dual-screen projector mode.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

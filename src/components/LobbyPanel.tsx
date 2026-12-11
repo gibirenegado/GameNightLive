@@ -1,0 +1,763 @@
+import React, { useState } from 'react';
+import { QRCodeCanvas } from 'qrcode.react';
+import {
+  Check,
+  Copy,
+  DoorClosed,
+  HelpCircle,
+  Monitor,
+  Play,
+  Plus,
+  Trash2,
+  Tv,
+  UserMinus,
+  Users,
+} from 'lucide-react';
+import type { BingoPattern, BingoRoundConfig, LiveSessionState } from '../types';
+import { BINGO_PATTERNS, BINGO_VARIANTS } from '../utils/bingo';
+import { DOND_VARIANTS } from '../utils/dond';
+import { BingoPatternDiagram } from './BingoArena';
+
+interface LobbyPanelProps {
+  session: LiveSessionState;
+  isHost: boolean;
+  isProjector?: boolean;
+  onStartGame?: () => void;
+  onAddPlayer?: (name: string) => void;
+  onRenamePlayer?: (playerId: string, name: string) => void;
+  onKickPlayer?: (playerId: string) => void;
+  onAssignTeam?: (playerId: string, team: 'A' | 'B' | null) => void;
+  onUpdateTeamNames?: (nameA: string, nameB: string) => void;
+  onUpdateBingoConfig?: (rounds: BingoRoundConfig[], autoDrawSec?: number) => void;
+  onOpenProjector?: () => void;
+  onOpenHowToPlay?: () => void;
+  onCloseSession?: () => void;
+}
+
+export const LobbyPanel: React.FC<LobbyPanelProps> = ({
+  session,
+  isHost,
+  isProjector = false,
+  onStartGame,
+  onAddPlayer,
+  onRenamePlayer,
+  onKickPlayer,
+  onAssignTeam,
+  onUpdateTeamNames,
+  onUpdateBingoConfig,
+  onOpenProjector,
+  onOpenHowToPlay,
+  onCloseSession,
+}) => {
+  const [copiedJoin, setCopiedJoin] = useState(false);
+  const [copiedProjector, setCopiedProjector] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [teamAInput, setTeamAInput] = useState(session.teamNames.A);
+  const [teamBInput, setTeamBInput] = useState(session.teamNames.B);
+  const [newFloorPlayerName, setNewFloorPlayerName] = useState('');
+
+  const isTheFloor = session.mode === 'the_floor';
+  const isBingo = session.mode === 'bingo';
+  const joinUrl = `${window.location.origin}/?pin=${session.pin}`;
+  const projectorUrl = `${window.location.origin}/?mode=projector&pin=${session.pin}`;
+
+  const handleCopyJoin = async () => {
+    try {
+      await navigator.clipboard.writeText(joinUrl);
+      setCopiedJoin(true);
+      window.setTimeout(() => setCopiedJoin(false), 1800);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
+
+  const handleCopyProjector = async () => {
+    try {
+      await navigator.clipboard.writeText(projectorUrl);
+      setCopiedProjector(true);
+      window.setTimeout(() => setCopiedProjector(false), 1800);
+    } catch {
+      // ignore clipboard restrictions
+    }
+  };
+
+  const handleAddFloorPlayerSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newFloorPlayerName.trim();
+    if (!cleaned || !onAddPlayer) return;
+    onAddPlayer(cleaned);
+    setNewFloorPlayerName('');
+  };
+
+  const floorNeedsMorePlayers = isTheFloor && session.players.length < 2;
+
+  const lobbyCardShell = isBingo
+    ? 'border-sky-200 bg-white shadow-sm'
+    : session.mode === 'jeopardy'
+      ? 'border-blue-500/40 bg-[#0A1D6E]/90'
+      : session.mode === 'family_feud'
+        ? 'border-amber-500/40 bg-[#0C1E4A]/95'
+        : session.mode === 'millionaire'
+          ? 'border-indigo-400/35 bg-[#0B123C]/95'
+          : session.mode === 'deal_or_no_deal'
+            ? 'border-amber-500/35 bg-[#1B080D]/95'
+            : session.mode === 'the_floor'
+              ? 'border-cyan-500/35 bg-[#0B1626]/95'
+              : 'border-slate-800 bg-slate-900';
+
+  const modeBadgeColor = isBingo
+    ? 'text-sky-700'
+    : session.mode === 'jeopardy'
+      ? 'text-[#FFCC00]'
+      : session.mode === 'the_floor'
+        ? 'text-cyan-300'
+        : 'text-amber-400';
+
+  return (
+    <div
+      className={
+        isProjector
+          ? 'mx-auto max-w-6xl w-full h-full flex flex-col min-h-0'
+          : 'mx-auto max-w-6xl space-y-8'
+      }
+    >
+      <div
+        className={`grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch ${
+          isProjector ? 'flex-1 min-h-0' : ''
+        }`}
+      >
+        {/* Left Stage / PIN & Projector Card */}
+        <div
+          className={`lg:col-span-5 rounded-xl border flex flex-col justify-between ${lobbyCardShell} ${
+            isProjector ? 'p-4 space-y-3 min-h-0' : 'p-6 space-y-6'
+          }`}
+        >
+          <div className="space-y-4">
+            <div className="space-y-1">
+              <p className={`text-xs font-semibold ${modeBadgeColor}`}>
+                {session.mode === 'jeopardy'
+                  ? 'Jeopardy Live Room'
+                  : session.mode === 'family_feud'
+                    ? 'Family Feud Live Room'
+                    : session.mode === 'millionaire'
+                      ? 'Who Wants to Be a Millionaire Live Room'
+                      : session.mode === 'bingo'
+                        ? `${
+                            session.bingo
+                              ? BINGO_VARIANTS[session.bingo.variant].name
+                              : 'Bingo'
+                          } Live Room`
+                        : session.mode === 'deal_or_no_deal'
+                          ? `${
+                              session.dealOrNoDeal
+                                ? DOND_VARIANTS[session.dealOrNoDeal.variant].name
+                                : 'Deal or No Deal'
+                            } Live Room`
+                          : 'The Floor Live Room'}
+              </p>
+              <h2
+                className={`font-display text-2xl font-bold ${
+                  isBingo ? 'text-slate-900' : 'text-white'
+                }`}
+              >
+                {session.gameTitle}
+              </h2>
+            </div>
+
+            {isTheFloor ? (
+              <div className="space-y-4">
+                <div className="rounded-xl border border-cyan-400/30 bg-slate-950 p-5 space-y-2.5">
+                  <div className="flex items-center gap-2 text-cyan-300">
+                    <Monitor className="h-5 w-5 shrink-0" />
+                    <span className="text-xs font-bold uppercase tracking-wider">
+                      Host-Managed Stage Mode
+                    </span>
+                  </div>
+                  <p className="text-sm font-semibold text-white">
+                    No phone login needed for contestants!
+                  </p>
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Enter your players&rsquo; names on the right before starting the show. Duelists
+                    answer aloud while watching the main or projector display.
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4 text-center space-y-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    Projector Screen PIN
+                  </p>
+                  <p className="font-mono-num text-3xl font-extrabold tracking-[0.22em] text-amber-300">
+                    {session.pin}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div
+                  className={`rounded-xl border p-4 text-center space-y-1.5 ${
+                    isBingo
+                      ? 'border-sky-200 bg-sky-50'
+                      : 'border-amber-400/30 bg-slate-950/90'
+                  }`}
+                >
+                  <p
+                    className={`text-xs font-medium ${
+                      isBingo ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
+                    GAME PIN
+                  </p>
+                  <p
+                    className={`font-mono-num font-extrabold tracking-[0.22em] ${
+                      isBingo ? 'text-sky-700' : 'text-amber-300'
+                    } ${isProjector ? 'text-4xl' : 'text-5xl'}`}
+                  >
+                    {session.pin}
+                  </p>
+                  <p
+                    className={`text-xs break-all ${
+                      isBingo ? 'text-slate-600' : 'text-slate-400'
+                    }`}
+                  >
+                    {joinUrl}
+                  </p>
+                </div>
+
+                <div className="flex justify-center pt-1">
+                  <div
+                    className={`rounded-xl bg-white p-3 ${
+                      isBingo ? 'border border-sky-200 shadow-sm' : 'shadow-lg'
+                    }`}
+                  >
+                    <QRCodeCanvas value={joinUrl} size={isProjector ? 132 : 160} level="M" />
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {isHost && (
+            <div className="space-y-2.5 pt-2">
+              <div className={`grid grid-cols-1 ${isTheFloor ? '' : 'sm:grid-cols-2'} gap-2.5`}>
+                {!isTheFloor && (
+                  <button
+                    type="button"
+                    onClick={handleCopyJoin}
+                    className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                      isBingo
+                        ? 'border-sky-300 bg-sky-50 text-slate-800 hover:bg-sky-100'
+                        : 'border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800'
+                    }`}
+                  >
+                    {copiedJoin ? (
+                      <Check className={`h-4 w-4 ${isBingo ? 'text-emerald-700' : 'text-emerald-400'}`} />
+                    ) : (
+                      <Copy className="h-4 w-4" />
+                    )}
+                    {copiedJoin ? 'Join Link Copied' : 'Copy Join Link'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCopyProjector}
+                  className={`flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    isBingo
+                      ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
+                      : 'border-amber-400/40 bg-slate-950 text-amber-300 hover:bg-slate-800'
+                  }`}
+                  title="Copy URL to open Projector Mode in another browser tab"
+                >
+                  {copiedProjector ? (
+                    <Check className={`h-4 w-4 ${isBingo ? 'text-emerald-700' : 'text-emerald-400'}`} />
+                  ) : (
+                    <Copy className="h-4 w-4" />
+                  )}
+                  {copiedProjector ? 'Projector Link Copied' : 'Copy Projector Link'}
+                </button>
+              </div>
+              {onOpenProjector && (
+                <button
+                  type="button"
+                  onClick={onOpenProjector}
+                  className={`w-full flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isBingo
+                      ? 'border-sky-300 bg-sky-50 text-sky-800 hover:bg-sky-100'
+                      : 'border-slate-700 bg-slate-950 text-amber-300 hover:bg-slate-800'
+                  }`}
+                >
+                  <Tv className="h-4 w-4" />
+                  Switch This Tab to Projector Screen
+                </button>
+              )}
+              {onOpenHowToPlay && (
+                <button
+                  type="button"
+                  onClick={onOpenHowToPlay}
+                  className={`w-full flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                    isBingo
+                      ? 'border-sky-300 bg-sky-50 text-slate-800 hover:bg-sky-100'
+                      : 'border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800'
+                  }`}
+                >
+                  <HelpCircle className={`h-4 w-4 ${isBingo ? 'text-sky-600' : 'text-amber-400'}`} />
+                  Play &ldquo;How to Play&rdquo; Video (Syncs to Projector)
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Right Contestants & Teams Panel */}
+        <div
+          className={`lg:col-span-7 rounded-xl border flex flex-col justify-between ${lobbyCardShell} ${
+            isProjector ? 'p-4 space-y-3 min-h-0 overflow-hidden' : 'p-6 space-y-6'
+          }`}
+        >
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <Users className={`h-5 w-5 ${isBingo ? 'text-sky-600' : 'text-amber-400'}`} />
+                <h3
+                  className={`font-display text-xl font-bold ${
+                    isBingo ? 'text-slate-900' : 'text-white'
+                  }`}
+                >
+                  {isTheFloor
+                    ? `Players on The Floor (${session.players.length})`
+                    : `Contestants in Lobby (${session.players.length})`}
+                </h3>
+              </div>
+              {isHost && onStartGame && (
+                <button
+                  type="button"
+                  disabled={floorNeedsMorePlayers}
+                  onClick={onStartGame}
+                  title={
+                    floorNeedsMorePlayers
+                      ? 'Add at least 2 player names before starting The Floor'
+                      : 'Start Live Show'
+                  }
+                  className={`flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
+                    isBingo
+                      ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm'
+                      : 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                  }`}
+                >
+                  <Play className="h-4 w-4 fill-current" />
+                  {isTheFloor ? 'Start The Floor' : 'Start Live Show'}
+                </button>
+              )}
+            </div>
+
+            {/* The Floor Host Player Name Entry */}
+            {isTheFloor && isHost && onAddPlayer && (
+              <form
+                onSubmit={handleAddFloorPlayerSubmit}
+                className="rounded-xl border border-cyan-500/30 bg-slate-950 p-4 space-y-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                    Enter Contestant Names Before Starting
+                  </label>
+                  <span className="text-[11px] text-slate-400">
+                    Tip: separate multiple names with commas
+                  </span>
+                </div>
+                <div className="flex flex-col sm:flex-row gap-2.5">
+                  <input
+                    type="text"
+                    value={newFloorPlayerName}
+                    onChange={(e) => setNewFloorPlayerName(e.target.value)}
+                    placeholder="e.g., Marco, Bea, Carlo, Nina"
+                    className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newFloorPlayerName.trim()}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 disabled:opacity-45 px-4 py-2.5 text-sm font-bold text-slate-950 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    <Plus className="h-4 w-4" />
+                    Add Player
+                  </button>
+                </div>
+                {floorNeedsMorePlayers && (
+                  <p className="text-xs text-amber-300">
+                    Add at least {2 - session.players.length} more{' '}
+                    {2 - session.players.length === 1 ? 'player' : 'players'} to launch the first
+                    duel.
+                  </p>
+                )}
+              </form>
+            )}
+
+            {/* Bingo Rounds & Pattern Configurator */}
+            {isBingo && session.bingo && (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-sky-800">
+                      Bingo Rounds &amp; Pattern Setup ({session.bingo.settings.rounds.length}{' '}
+                      {session.bingo.settings.rounds.length === 1 ? 'Round' : 'Rounds'})
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Choose how many rounds to play and the winning pattern per round (including Blackout).
+                    </p>
+                  </div>
+                  {isHost && onUpdateBingoConfig && (
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={session.bingo.settings.autoDrawSec}
+                        onChange={(e) =>
+                          onUpdateBingoConfig(
+                            session.bingo!.settings.rounds,
+                            Number(e.target.value)
+                          )
+                        }
+                        className="rounded-lg border border-sky-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 focus:border-sky-600 focus:outline-none"
+                      >
+                        <option value={0}>Manual Spin</option>
+                        <option value={3}>Auto-Spin: 3s</option>
+                        <option value={5}>Auto-Spin: 5s</option>
+                        <option value={8}>Auto-Spin: 8s</option>
+                        <option value={12}>Auto-Spin: 12s</option>
+                      </select>
+                      {session.bingo.settings.rounds.length < 10 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const cur = session.bingo!.settings.rounds;
+                            onUpdateBingoConfig([
+                              ...cur,
+                              {
+                                roundNumber: cur.length + 1,
+                                pattern: 'blackout',
+                                prize: 3000,
+                              },
+                            ]);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg bg-amber-400 px-2.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Round
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
+                  {session.bingo.settings.rounds.map((r, rIdx) => (
+                    <div
+                      key={rIdx}
+                      className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 rounded-lg border border-sky-200 bg-white px-3 py-2"
+                    >
+                      <BingoPatternDiagram
+                        pattern={r.pattern}
+                        gridSize={session.bingo!.gridSize}
+                        size="xs"
+                        light
+                      />
+                      <span className="font-mono-num text-xs font-bold text-sky-800 w-14 shrink-0">
+                        Round {rIdx + 1}
+                      </span>
+
+                      {isHost && onUpdateBingoConfig ? (
+                        <>
+                          <select
+                            value={r.pattern}
+                            onChange={(e) => {
+                              const next = session.bingo!.settings.rounds.map((item, idx) =>
+                                idx === rIdx
+                                  ? { ...item, pattern: e.target.value as BingoPattern }
+                                  : item
+                              );
+                              onUpdateBingoConfig(next);
+                            }}
+                            className="flex-1 min-w-[140px] rounded-lg border border-sky-300 bg-sky-50 px-2.5 py-1.5 text-xs text-slate-900 focus:border-sky-600 focus:outline-none"
+                          >
+                            {BINGO_PATTERNS.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.label}
+                              </option>
+                            ))}
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            step={500}
+                            value={r.prize}
+                            onChange={(e) => {
+                              const next = session.bingo!.settings.rounds.map((item, idx) =>
+                                idx === rIdx
+                                  ? {
+                                      ...item,
+                                      prize: Math.max(0, Math.round(Number(e.target.value))),
+                                    }
+                                  : item
+                              );
+                              onUpdateBingoConfig(next);
+                            }}
+                            className="w-24 rounded-lg border border-sky-300 bg-sky-50 px-2 py-1.5 font-mono-num text-xs font-bold text-emerald-700 focus:border-sky-600 focus:outline-none"
+                            aria-label={`Round ${rIdx + 1} prize`}
+                          />
+                          {session.bingo!.settings.rounds.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = session
+                                  .bingo!.settings.rounds.filter((_, idx) => idx !== rIdx)
+                                  .map((item, idx) => ({ ...item, roundNumber: idx + 1 }));
+                                onUpdateBingoConfig(next);
+                              }}
+                              className="rounded p-1 text-slate-500 hover:bg-rose-100 hover:text-rose-700 cursor-pointer"
+                              title="Remove round"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </>
+                      ) : (
+                        <span className="text-xs text-slate-800 font-medium">
+                          {BINGO_PATTERNS.find((p) => p.id === r.pattern)?.label} · ₱
+                          {r.prize.toLocaleString('en-PH')}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Family Feud Customizable Team Names */}
+            {session.mode === 'family_feud' && (
+              <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                <p className="text-xs font-semibold text-slate-400">Competing Families / Teams</p>
+                {isHost && onUpdateTeamNames ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-num text-xs font-bold text-amber-400">A</span>
+                      <input
+                        type="text"
+                        value={teamAInput}
+                        onChange={(e) => setTeamAInput(e.target.value)}
+                        onBlur={() => onUpdateTeamNames(teamAInput, teamBInput)}
+                        className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"
+                      />
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-num text-xs font-bold text-emerald-400">B</span>
+                      <input
+                        type="text"
+                        value={teamBInput}
+                        onChange={(e) => setTeamBInput(e.target.value)}
+                        onBlur={() => onUpdateTeamNames(teamAInput, teamBInput)}
+                        className="flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-semibold text-white"
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-4 text-center">
+                    <div className="rounded-lg bg-slate-900 py-2 font-display font-bold text-amber-300">
+                      {session.teamNames.A}
+                    </div>
+                    <div className="rounded-lg bg-slate-900 py-2 font-display font-bold text-emerald-300">
+                      {session.teamNames.B}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Player List */}
+            {session.players.length === 0 ? (
+              <div
+                className={`rounded-xl border border-dashed p-10 text-center space-y-2 ${
+                  isBingo
+                    ? 'border-sky-300 bg-sky-50/70'
+                    : 'border-slate-800 bg-slate-950/60'
+                }`}
+              >
+                {isTheFloor ? (
+                  <>
+                    <p className="text-base font-medium text-slate-300">
+                      No players added yet for this show.
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      Use the input box above to add the contestant names—no phone joining required.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p
+                      className={`text-base font-medium ${
+                        isBingo ? 'text-slate-700' : 'text-slate-300'
+                      }`}
+                    >
+                      Waiting for contestants to scan QR code or enter PIN {session.pin}
+                    </p>
+                    <p className={`text-xs ${isBingo ? 'text-slate-600' : 'text-slate-500'}`}>
+                      You can start the show anytime — players can also join mid-game.
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div
+                className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 pr-1 ${
+                  isProjector ? 'overflow-hidden' : 'max-h-[360px] overflow-y-auto'
+                }`}
+              >
+                {(isProjector ? session.players.slice(0, 14) : session.players).map((player, idx) => (
+                  <div
+                    key={player.id}
+                    className={`flex items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 ${
+                      isBingo
+                        ? 'border-sky-200 bg-sky-50'
+                        : 'border-slate-800 bg-slate-950'
+                    }`}
+                  >
+                    <div className="min-w-0 flex-1">
+                      {isTheFloor && isHost && onRenamePlayer ? (
+                        <input
+                          type="text"
+                          defaultValue={player.name}
+                          maxLength={28}
+                          onBlur={(e) => {
+                            const val = e.target.value.trim();
+                            if (val && val !== player.name) {
+                              onRenamePlayer(player.id, val);
+                            } else {
+                              e.target.value = player.name;
+                            }
+                          }}
+                          className="w-full rounded bg-transparent border border-transparent hover:border-slate-700 focus:border-cyan-400 focus:bg-slate-900 px-1.5 py-0.5 text-sm font-semibold text-white focus:outline-none"
+                        />
+                      ) : (
+                        <p
+                          className={`text-sm font-semibold truncate ${
+                            isBingo ? 'text-slate-900' : 'text-white'
+                          }`}
+                        >
+                          {player.name}
+                        </p>
+                      )}
+                      <p className={`text-xs px-1.5 ${isBingo ? 'text-slate-600' : 'text-slate-400'}`}>
+                        {isTheFloor
+                          ? `Contestant #${idx + 1} · Stage Ready`
+                          : isBingo && session.bingo?.playerCards[player.id]
+                            ? `Card ${session.bingo.playerCards[player.id].code} · ${
+                                player.connected ? 'Ready' : 'Reconnecting'
+                              }`
+                            : session.mode === 'family_feud'
+                              ? player.team === 'A'
+                                ? session.teamNames.A
+                                : player.team === 'B'
+                                  ? session.teamNames.B
+                                  : 'Unassigned'
+                              : player.connected
+                                ? 'Ready on buzzer'
+                                : 'Reconnecting'}
+                      </p>
+                    </div>
+
+                    {isHost && (
+                      <div className="flex items-center gap-1 shrink-0">
+                        {session.mode === 'family_feud' && onAssignTeam && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => onAssignTeam(player.id, 'A')}
+                              className={`rounded px-2 py-1 text-xs font-bold transition-colors ${
+                                player.team === 'A'
+                                  ? 'bg-amber-400 text-slate-950'
+                                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              A
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onAssignTeam(player.id, 'B')}
+                              className={`rounded px-2 py-1 text-xs font-bold transition-colors ${
+                                player.team === 'B'
+                                  ? 'bg-emerald-500 text-slate-950'
+                                  : 'bg-slate-800 text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              B
+                            </button>
+                          </>
+                        )}
+                        {onKickPlayer && (
+                          <button
+                            type="button"
+                            onClick={() => onKickPlayer(player.id)}
+                            className={`rounded p-1.5 transition-colors cursor-pointer ${
+                              isBingo
+                                ? 'text-slate-500 hover:bg-rose-100 hover:text-rose-700'
+                                : 'text-slate-500 hover:bg-rose-500/15 hover:text-rose-400'
+                            }`}
+                            title="Remove contestant"
+                          >
+                            <UserMinus className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {isHost && onCloseSession && (
+            <div
+              className={`border-t pt-4 flex flex-wrap items-center justify-between gap-3 ${
+                isBingo ? 'border-sky-200' : 'border-slate-800'
+              }`}
+            >
+              <p className={`text-xs ${isBingo ? 'text-slate-600' : 'text-slate-400'}`}>
+                Need to switch games or cancel this room?
+              </p>
+              {!confirmClose ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClose(true)}
+                  className={`flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                    isBingo
+                      ? 'border-rose-300 bg-rose-50 text-rose-800 hover:bg-rose-100'
+                      : 'border-rose-500/40 bg-rose-500/10 text-rose-300 hover:bg-rose-500/20'
+                  }`}
+                >
+                  <DoorClosed className="h-4 w-4" />
+                  Close Active Session
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClose(false)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs ${
+                      isBingo
+                        ? 'border-sky-300 text-slate-700 hover:bg-sky-50'
+                        : 'border-slate-700 text-slate-300 hover:bg-slate-800'
+                    }`}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCloseSession}
+                    className="rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-500 transition-colors whitespace-nowrap cursor-pointer"
+                  >
+                    Confirm Close &amp; Clear PIN
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
