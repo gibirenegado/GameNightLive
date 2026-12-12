@@ -103,7 +103,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
             ? 'border-amber-500/35 bg-[#1B080D]/95'
             : session.mode === 'the_floor'
               ? 'border-cyan-500/35 bg-[#0B1626]/95'
-              : 'border-slate-800 bg-slate-900';
+              : session.mode === 'smarter_5th_grader'
+                ? 'border-amber-500/45 bg-[#0F3D2E]/95'
+                : 'border-slate-800 bg-slate-900';
 
   const modeBadgeColor = isBingo
     ? 'text-sky-700'
@@ -111,7 +113,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
       ? 'text-[#FFCC00]'
       : session.mode === 'the_floor'
         ? 'text-cyan-300'
-        : 'text-amber-400';
+        : session.mode === 'smarter_5th_grader'
+          ? 'text-emerald-300'
+          : 'text-amber-400';
 
   return (
     <div
@@ -153,7 +157,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                                 ? DOND_VARIANTS[session.dealOrNoDeal.variant].name
                                 : 'Deal or No Deal'
                             } Live Room`
-                          : 'The Floor Live Room'}
+                          : session.mode === 'smarter_5th_grader'
+                            ? 'Are You Smarter Than a 5th Grader? Live Room'
+                            : 'The Floor Live Room'}
               </p>
               <h2
                 className={`font-display text-2xl font-bold ${
@@ -654,6 +660,10 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                                 : player.team === 'B'
                                   ? session.teamNames.B
                                   : 'Unassigned'
+                            : session.mode === 'smarter_5th_grader'
+                              ? player.connected
+                                ? 'Seated · 1 Cheat Ready'
+                                : 'Reconnecting'
                               : player.connected
                                 ? 'Ready on buzzer'
                                 : 'Reconnecting'}

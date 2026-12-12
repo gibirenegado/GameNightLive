@@ -26,6 +26,7 @@ import { CountdownBadge } from './CountdownBadge';
 import { FloorVisualPrompt } from './FloorVisualPrompt';
 import { PlayerBingoView, type BingoPlayerNotice } from './PlayerBingoView';
 import { PlayerDealOrNoDealView } from './PlayerDealOrNoDealView';
+import { PlayerSmarter5thView } from './PlayerSmarter5thView';
 
 interface PlayerBuzzerViewProps {
   session: LiveSessionState;
@@ -56,6 +57,9 @@ interface PlayerBuzzerViewProps {
   onDondCastVote?: (vote: 'deal' | 'no_deal') => void;
   onDondCaptainTieBreak?: (choice: 'deal' | 'no_deal') => void;
   onDondBattleDecision?: (choice: 'deal' | 'no_deal') => void;
+  onSmarterVoteCategory?: (tileId: string) => void;
+  onSmarterUseCheat?: () => void;
+  onSmarterSubmitAnswer?: (optionIndex: number) => void;
   onLeaveSession: () => void;
 }
 
@@ -90,6 +94,9 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
   onDondCastVote,
   onDondCaptainTieBreak,
   onDondBattleDecision,
+  onSmarterVoteCategory,
+  onSmarterUseCheat,
+  onSmarterSubmitAnswer,
   onLeaveSession,
 }) => {
   const me = session.players.find((p) => p.id === playerId);
@@ -105,6 +112,20 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
   useEffect(() => {
     setFmInput('');
   }, [fmActiveIdx, fmPhase]);
+
+  // Dedicated Are You Smarter Than a 5th Grader? Phone View
+  if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
+    return (
+      <PlayerSmarter5thView
+        session={session}
+        playerId={playerId}
+        onVoteCategory={(tileId) => onSmarterVoteCategory?.(tileId)}
+        onUseCheat={() => onSmarterUseCheat?.()}
+        onSubmitAnswer={(optionIndex) => onSmarterSubmitAnswer?.(optionIndex)}
+        onLeaveSession={onLeaveSession}
+      />
+    );
+  }
 
   // Dedicated Deal or No Deal Phone View
   if (session.mode === 'deal_or_no_deal' && session.dealOrNoDeal) {

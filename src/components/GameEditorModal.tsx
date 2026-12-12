@@ -14,8 +14,14 @@ import type {
   JeopardyCategory,
   JeopardyQuestionType,
   MillionaireQuestion,
+  Smarter5thCustomQuestion,
 } from '../types';
 import { FLOOR_CATEGORY_TYPES, FLOOR_PRESET_CATEGORIES } from '../data/floorPresets';
+import {
+  SMARTER_5TH_QUESTIONS,
+  SMARTER_5TH_SUBCATEGORY_TO_GROUP,
+  type Smarter5thSubCategory,
+} from '../data/smarterThan5thGraderQuestions';
 import { BINGO_PATTERNS, BINGO_VARIANTS } from '../utils/bingo';
 import {
   DOND_VARIANTS,
@@ -159,6 +165,16 @@ function defaultDealOrNoDealDraft(): NonNullable<GameTemplate['dealOrNoDeal']> {
   };
 }
 
+function defaultSmarter5thDraft(): NonNullable<GameTemplate['smarter5th']> {
+  return {
+    settings: {
+      answerTimerSec: 20,
+      finalTimerSec: 25,
+    },
+    customQuestions: [],
+  };
+}
+
 export const GameEditorModal: React.FC<GameEditorModalProps> = ({
   open,
   initialGame,
@@ -204,6 +220,11 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
       ? JSON.parse(JSON.stringify(initialGame.dealOrNoDeal))
       : defaultDealOrNoDealDraft()
   );
+  const [smarter5th, setSmarter5th] = useState<NonNullable<GameTemplate['smarter5th']>>(
+    initialGame?.smarter5th
+      ? JSON.parse(JSON.stringify(initialGame.smarter5th))
+      : defaultSmarter5thDraft()
+  );
   const [presetToImport, setPresetToImport] = useState<string>(FLOOR_PRESET_CATEGORIES[0].id);
 
   const [activeTab, setActiveTab] = useState<'content' | 'settings'>('content');
@@ -237,6 +258,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
           theFloor: mode === 'the_floor' ? theFloor : undefined,
           bingo: mode === 'bingo' ? bingo : undefined,
           dealOrNoDeal: mode === 'deal_or_no_deal' ? dealOrNoDeal : undefined,
+          smarter5th: mode === 'smarter_5th_grader' ? smarter5th : undefined,
           lockPin: lockPin.trim() || undefined,
           removeLockPin,
           authPin,
@@ -356,10 +378,14 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       ? 'Bingo Mode'
                       : mode === 'deal_or_no_deal'
                         ? 'Deal or No Deal Show'
-                        : 'The Floor Duel Grid'}
+                        : mode === 'smarter_5th_grader'
+                          ? 'Are You Smarter Than a 5th Grader? Show'
+                          : 'The Floor Duel Grid'}
             </h2>
             <p className="text-xs text-slate-400">
-              All values displayed in Philippine Peso (₱)
+              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+                ? 'All scores displayed in Points (pts)'
+                : 'All values displayed in Philippine Peso (₱)'}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -383,7 +409,9 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                         ? `Rounds & Patterns (${bingo.settings.rounds.length})`
                         : mode === 'deal_or_no_deal'
                           ? 'Sub-Mode & 26 Cases (₱)'
-                          : `Categories (${theFloor.categories.length})`}
+                          : mode === 'smarter_5th_grader'
+                            ? `Custom Questions (${smarter5th.customQuestions?.length || 0})`
+                            : `Categories (${theFloor.categories.length})`}
               </button>
               <button
                 type="button"
@@ -1056,6 +1084,56 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       />
                       Enable Syndicate Secret Side-Bet Twist (1.5× Final-2 survival bonus)
                     </label>
+                  </div>
+                ) : mode === 'smarter_5th_grader' ? (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-4">
+                    <h3 className="font-display text-base font-bold text-white">
+                      Classroom Timers &amp; Sudden Death Rules
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Grades 1–5 Question Timer (sec)
+                        </label>
+                        <input
+                          type="number"
+                          min={8}
+                          max={90}
+                          value={smarter5th.settings.answerTimerSec}
+                          onChange={(e) =>
+                            setSmarter5th((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                answerTimerSec: Math.max(8, Math.min(90, Number(e.target.value) || 20)),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          6th Grade Final Question Timer (sec)
+                        </label>
+                        <input
+                          type="number"
+                          min={10}
+                          max={120}
+                          value={smarter5th.settings.finalTimerSec}
+                          onChange={(e) =>
+                            setSmarter5th((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                finalTimerSec: Math.max(10, Math.min(120, Number(e.target.value) || 25)),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
+                        />
+                      </div>
+                    </div>
                   </div>
                 ) : (
                   <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-5">
@@ -2131,6 +2209,174 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                     </button>
                   </div>
                 ))}
+              </div>
+            )}
+            {activeTab === 'content' && mode === 'smarter_5th_grader' && (
+              <div className="space-y-5">
+                <div className="rounded-xl border border-emerald-500/30 bg-[#0F3D2E]/50 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-white">
+                      Built-In {SMARTER_5TH_QUESTIONS.length}-Question Elementary Bank + Custom Questions
+                    </h3>
+                    <p className="text-xs text-emerald-100/80">
+                      Each round advances grade by grade (Grades 1–5, 2 questions each + 6th Grade Final) with 4 random categories per question drawn from {SMARTER_5TH_QUESTIONS.length} curriculum questions for players to vote on. Add optional custom questions below to prioritize your own prompts!
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const subCat: Smarter5thSubCategory = 'Math';
+                      const nextCustom: Smarter5thCustomQuestion = {
+                        id: createId('smq'),
+                        grade: 1,
+                        subjectGroup: SMARTER_5TH_SUBCATEGORY_TO_GROUP[subCat],
+                        subCategory: subCat,
+                        question: 'New custom classroom question...',
+                        options: ['Correct Answer', 'Choice B', 'Choice C', 'Choice D'],
+                        correctAnswer: 'Correct Answer',
+                      };
+                      setSmarter5th((p) => ({
+                        ...p,
+                        customQuestions: [...(p.customQuestions || []), nextCustom],
+                      }));
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Add Custom Question
+                  </button>
+                </div>
+
+                {(smarter5th.customQuestions || []).length === 0 ? (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-8 text-center text-sm text-slate-400">
+                    No custom questions added — the match will use the built-in {SMARTER_5TH_QUESTIONS.length}-question curriculum pool automatically.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {(smarter5th.customQuestions || []).map((cq, qIdx) => {
+                      const updateCq = (patch: Partial<Smarter5thCustomQuestion>) => {
+                        setSmarter5th((p) => {
+                          const list = [...(p.customQuestions || [])];
+                          list[qIdx] = { ...list[qIdx], ...patch };
+                          return { ...p, customQuestions: list };
+                        });
+                      };
+                      return (
+                        <div
+                          key={cq.id}
+                          className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-center gap-2.5">
+                            <select
+                              value={cq.grade}
+                              onChange={(e) =>
+                                updateCq({
+                                  grade: Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6,
+                                })
+                              }
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-bold text-amber-300"
+                            >
+                              {[1, 2, 3, 4, 5, 6].map((g) => (
+                                <option key={g} value={g}>
+                                  Grade {g} {g === 6 ? '(Final)' : ''}
+                                </option>
+                              ))}
+                            </select>
+
+                            <select
+                              value={cq.subCategory}
+                              onChange={(e) => {
+                                const sc = e.target.value as Smarter5thSubCategory;
+                                updateCq({
+                                  subCategory: sc,
+                                  subjectGroup: SMARTER_5TH_SUBCATEGORY_TO_GROUP[sc] || 'General',
+                                });
+                              }}
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
+                            >
+                              {(Object.keys(SMARTER_5TH_SUBCATEGORY_TO_GROUP) as Smarter5thSubCategory[]).map(
+                                (sc) => (
+                                  <option key={sc} value={sc}>
+                                    {sc}
+                                  </option>
+                                )
+                              )}
+                            </select>
+
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSmarter5th((p) => ({
+                                  ...p,
+                                  customQuestions: (p.customQuestions || []).filter(
+                                    (_, idx) => idx !== qIdx
+                                  ),
+                                }))
+                              }
+                              className="ml-auto rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
+                              title="Remove question"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+
+                          <input
+                            type="text"
+                            value={cq.question}
+                            onChange={(e) => updateCq({ question: e.target.value })}
+                            placeholder="Enter question..."
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                          />
+
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {cq.options.map((opt, oi) => {
+                              const isCorrectOpt = opt === cq.correctAnswer;
+                              return (
+                                <div key={oi} className="flex items-center gap-2">
+                                  <input
+                                    type="radio"
+                                    name={`smq_correct_${cq.id}`}
+                                    checked={isCorrectOpt}
+                                    onChange={() => updateCq({ correctAnswer: opt })}
+                                    className="h-3.5 w-3.5 accent-emerald-400"
+                                    title="Mark as correct answer"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={opt}
+                                    onChange={(e) => {
+                                      const nextOpts = [...cq.options] as [
+                                        string,
+                                        string,
+                                        string,
+                                        string,
+                                      ];
+                                      const prevVal = nextOpts[oi];
+                                      nextOpts[oi] = e.target.value;
+                                      updateCq({
+                                        options: nextOpts,
+                                        correctAnswer:
+                                          prevVal === cq.correctAnswer
+                                            ? e.target.value
+                                            : cq.correctAnswer,
+                                      });
+                                    }}
+                                    placeholder={`Choice ${oi + 1}`}
+                                    className={`flex-1 rounded-md border px-2.5 py-1.5 text-xs text-white ${
+                                      isCorrectOpt
+                                        ? 'border-emerald-500/60 bg-emerald-950/30'
+                                        : 'border-slate-700 bg-slate-900'
+                                    }`}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

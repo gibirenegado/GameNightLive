@@ -6,6 +6,7 @@ import {
   Copy,
   Crown,
   Edit3,
+  GraduationCap,
   HelpCircle,
   Layers,
   Lock,
@@ -21,7 +22,7 @@ import {
 import type { GameMode, GameTemplate, MatchHistoryRecord } from '../types';
 import { BINGO_VARIANTS, getBingoPatternMeta } from '../utils/bingo';
 import { DOND_VARIANTS } from '../utils/dond';
-import { formatPeso } from '../utils/format';
+import { formatPeso, formatPoints } from '../utils/format';
 
 interface LibraryViewProps {
   mode: GameMode;
@@ -105,6 +106,16 @@ const GAME_DASHBOARD_META: Record<
     accentBorder: 'border-amber-400/30',
     supportsAi: false,
     icon: Briefcase,
+  },
+  smarter_5th_grader: {
+    label: 'Are You Smarter Than a 5th Grader?',
+    subtitle:
+      'Host Grades 1–5 Sudden Death classroom boards with 24 elementary subcategories, 1x private Cheat lifeline, and the 500-pt 6th Grade Final.',
+    createLabel: 'New Classroom Show',
+    accentText: 'text-emerald-300',
+    accentBorder: 'border-emerald-400/30',
+    supportsAi: false,
+    icon: GraduationCap,
   },
 };
 
@@ -238,15 +249,21 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {mode === 'family_feud' ? 'Top Recorded Score' : 'Top Recorded Prize'}
+              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+                ? 'Top Recorded Score'
+                : 'Top Recorded Prize'}
             </p>
             <p className="mt-1.5 font-mono-num text-3xl font-black text-emerald-400">
-              {mode === 'family_feud'
-                ? `${topPrize.toLocaleString('en-US')} pts`
+              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+                ? formatPoints(topPrize)
                 : formatPeso(topPrize)}
             </p>
             <p className="mt-1 text-xs text-slate-500">
-              {mode === 'family_feud' ? 'Highest single match team score' : 'Highest single match payout'}
+              {mode === 'family_feud'
+                ? 'Highest single match team score'
+                : mode === 'smarter_5th_grader'
+                  ? 'Highest single match classroom score'
+                  : 'Highest single match payout'}
             </p>
           </div>
           <Trophy className="h-8 w-8 text-amber-400/70 shrink-0" />
@@ -355,6 +372,10 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 ? Math.max(...dSettings.caseValues)
                 : 2000000;
               metaSummary = `${vMeta.shortName} · 26 Cases · Top ${formatPeso(topCash)}`;
+            } else if (game.mode === 'smarter_5th_grader') {
+              metaSummary = `Grades 1–5 + 6th Final · ${
+                game.smarter5th?.settings.answerTimerSec || 20
+              }s Timer`;
             }
 
             return (

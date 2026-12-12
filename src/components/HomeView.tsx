@@ -4,6 +4,7 @@ import {
   Briefcase,
   CircleDot,
   Crown,
+  GraduationCap,
   HelpCircle,
   Layers,
   Swords,
@@ -98,6 +99,17 @@ const GAME_CATALOG: {
     accentText: 'text-amber-400',
     buttonBg: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
     icon: Briefcase,
+  },
+  {
+    id: 'smarter_5th_grader',
+    label: 'Are You Smarter Than a 5th Grader?',
+    tagline: 'Grades 1–5 · 4-Category Vote · 1x Cheat Lifeline',
+    description:
+      'Advance from 1st to 5th Grade one grade at a time! Vote across 4 random categories before each question, survive sudden death, celebrate grade survivors, and face the 6th Grade Final.',
+    accentBorder: 'hover:border-emerald-400/60',
+    accentText: 'text-emerald-400',
+    buttonBg: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400',
+    icon: GraduationCap,
   },
 ];
 

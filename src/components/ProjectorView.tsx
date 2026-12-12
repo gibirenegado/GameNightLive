@@ -12,6 +12,7 @@ import { MillionaireArena } from './MillionaireArena';
 import { TheFloorArena } from './TheFloorArena';
 import { BingoArena } from './BingoArena';
 import { DealOrNoDealArena } from './DealOrNoDealArena';
+import { Smarter5thArena } from './Smarter5thArena';
 import { WinnersPodium } from './WinnersPodium';
 import { HowToPlayModal } from './HowToPlayModal';
 
@@ -167,7 +168,9 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
             ? 'bg-[#040B14] text-slate-100'
             : session.mode === 'deal_or_no_deal'
               ? 'bg-[#120408] text-slate-100'
-              : 'bg-slate-950 text-slate-100';
+              : session.mode === 'smarter_5th_grader'
+                ? 'bg-[#072118] text-slate-100'
+                : 'bg-slate-950 text-slate-100';
 
   return (
     <div className={`h-screen w-screen overflow-hidden flex flex-col transition-colors duration-300 ${projectorBgClass}`}>
@@ -194,7 +197,7 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
         </div>
 
         <div className="flex items-center gap-3">
-          <AudioControlBar compact />
+          <AudioControlBar mode={session.mode} compact />
           <button
             type="button"
             onClick={onExitProjector}
@@ -238,6 +241,10 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
         {session.mode === 'deal_or_no_deal' &&
           session.phase.startsWith('dond_') && (
             <DealOrNoDealArena session={session} isHost={false} isProjector />
+          )}
+        {session.mode === 'smarter_5th_grader' &&
+          session.phase.startsWith('smarter_') && (
+            <Smarter5thArena session={session} isHost={false} isProjector />
           )}
         {session.phase === 'game_over' && (
           <WinnersPodium session={session} isHost={false} isProjector />

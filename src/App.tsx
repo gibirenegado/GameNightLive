@@ -26,6 +26,7 @@ import { MillionaireArena } from './components/MillionaireArena';
 import { TheFloorArena } from './components/TheFloorArena';
 import { BingoArena } from './components/BingoArena';
 import { DealOrNoDealArena } from './components/DealOrNoDealArena';
+import { Smarter5thArena } from './components/Smarter5thArena';
 import { WinnersPodium } from './components/WinnersPodium';
 import { PlayerBuzzerView } from './components/PlayerBuzzerView';
 import type { BingoPlayerNotice } from './components/PlayerBingoView';
@@ -497,7 +498,9 @@ export default function App() {
             ? 'bg-[#040B14] text-slate-100'
             : activeStageMode === 'deal_or_no_deal'
               ? 'bg-[#120408] text-slate-100'
-              : 'bg-slate-950 text-slate-100';
+              : activeStageMode === 'smarter_5th_grader'
+                ? 'bg-[#072118] text-slate-100'
+                : 'bg-slate-950 text-slate-100';
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${appBgClass}`}>
@@ -767,6 +770,15 @@ export default function App() {
                 onDondBattleDecision={(choice) =>
                   sendWs({ type: 'player:dond_battle_decision', choice })
                 }
+                onSmarterVoteCategory={(tileId) =>
+                  sendWs({ type: 'player:smarter_vote_category', tileId })
+                }
+                onSmarterUseCheat={() =>
+                  sendWs({ type: 'player:smarter_use_cheat' })
+                }
+                onSmarterSubmitAnswer={(optionIndex) =>
+                  sendWs({ type: 'player:smarter_submit_answer', optionIndex })
+                }
                 onLeaveSession={() => {
                   disconnectSocket();
                   setLiveSession(null);
@@ -840,6 +852,7 @@ export default function App() {
                   </div>
 
                   <AudioControlBar
+                    mode={liveSession.mode}
                     onTriggerSfx={(effect: SoundEffectName, withConfetti?: boolean) =>
                       sendWs({ type: 'host:trigger_sfx', effect, confetti: withConfetti })
                     }
@@ -1084,6 +1097,34 @@ export default function App() {
                       }
                       onResolveVotes={() => sendWs({ type: 'host:dond_resolve_votes' })}
                       onEndRound={() => sendWs({ type: 'host:dond_end_round' })}
+                      onEndGame={() => sendWs({ type: 'host:end_game' })}
+                    />
+                  )}
+
+                {liveSession.mode === 'smarter_5th_grader' &&
+                  liveSession.phase.startsWith('smarter_') && (
+                    <Smarter5thArena
+                      session={liveSession}
+                      isHost
+                      onPresentCategories={() =>
+                        sendWs({ type: 'host:smarter_present_categories' })
+                      }
+                      onPresentQuestion={(tileId) =>
+                        sendWs({ type: 'host:smarter_present_question', tileId })
+                      }
+                      onForceReveal={() =>
+                        sendWs({ type: 'host:smarter_force_reveal' })
+                      }
+                      onNextStep={() =>
+                        sendWs({ type: 'host:smarter_next_step' })
+                      }
+                      onUpdateSettings={(answerTimerSec, finalTimerSec) =>
+                        sendWs({
+                          type: 'host:smarter_update_settings',
+                          answerTimerSec,
+                          finalTimerSec,
+                        })
+                      }
                       onEndGame={() => sendWs({ type: 'host:end_game' })}
                     />
                   )}

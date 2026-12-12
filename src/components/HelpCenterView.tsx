@@ -66,6 +66,14 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
             <Play className="h-3.5 w-3.5 fill-current text-amber-400" />
             Deal or No Deal Walkthrough
           </button>
+          <button
+            type="button"
+            onClick={() => onOpenHowToPlay('smarter_5th_grader')}
+            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+          >
+            <Play className="h-3.5 w-3.5 fill-current text-emerald-400" />
+            5th Grader? Walkthrough
+          </button>
         </div>
       </div>
 
@@ -187,6 +195,22 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
               (group Lucky Case, rotating pickers, secret 15s Deal votes, Team Captain tie-breaker,
               and secret Side-Bet bonus), or Briefcase Battle (2–8 players claim unique secret
               cases, receive private Banker offers, and taking a Deal publicly opens your case!).
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 flex items-start gap-4 md:col-span-2">
+          <HelpCircle className="h-6 w-6 text-emerald-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-white">
+              Are You Smarter Than a 5th Grader? · Grade-by-Grade Voting &amp; 1x Cheat
+            </h3>
+            <p className="text-sm text-slate-400">
+              Advance grade by grade from 1st through 5th Grade (2 questions per grade, 100–300 pts).
+              Before each question, the Host projects 4 random categories and surviving players vote on
+              their phones while the Host sees the private answer key and controls reveals. One wrong answer
+              or timeout drops a player out; each grade finishes with a Survivors celebration screen before
+              advancing toward the 500-pt 6th Grade Final (no Cheat allowed).
             </p>
           </div>
         </div>

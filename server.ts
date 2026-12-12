@@ -63,6 +63,17 @@ import {
   type DondSessionAdapter,
   type InternalDondRuntime,
 } from './server/dondEngine.ts';
+import {
+  buildSmarter5thPublicView,
+  clearSmarter5thTimers,
+  createSmarter5thRuntime,
+  ensureSmarter5thPlayerInit,
+  handleSmarter5thHostAction,
+  handleSmarter5thPlayerAction,
+  startSmarter5thGame,
+  type InternalSmarter5thRuntime,
+  type Smarter5thSessionAdapter,
+} from './server/smarter5thEngine.ts';
 
 interface InternalClueRecord extends JeopardyClue {
   categoryId: string;
@@ -281,6 +292,7 @@ interface InternalSession {
   theFloor?: InternalFloorRuntime;
   bingo?: InternalBingoRuntime;
   dealOrNoDeal?: InternalDondRuntime;
+  smarter5th?: InternalSmarter5thRuntime;
   howToPlaySync: {
     open: boolean;
     playing: boolean;
@@ -338,6 +350,7 @@ function clearSessionTimer(session: InternalSession) {
     session.bingo.autoDrawTimer = undefined;
   }
   clearDondTimers(session.dealOrNoDeal);
+  clearSmarter5thTimers(session.smarter5th);
 }
 
 function makeDondAdapter(session: InternalSession): DondSessionAdapter {
@@ -355,6 +368,29 @@ function makeDondAdapter(session: InternalSession): DondSessionAdapter {
     },
     set dealOrNoDeal(next) {
       session.dealOrNoDeal = next;
+    },
+    triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
+    broadcast: () => broadcastSession(session),
+    sendToPlayer: (pid, payload) => sendToPlayer(session, pid, payload),
+    recordHistory: () => recordMatchToHistory(session),
+  };
+}
+
+function makeSmarter5thAdapter(session: InternalSession): Smarter5thSessionAdapter {
+  return {
+    pin: session.pin,
+    get phase() {
+      return session.phase;
+    },
+    set phase(next) {
+      session.phase = next;
+    },
+    players: session.players,
+    get smarter5th() {
+      return session.smarter5th;
+    },
+    set smarter5th(next) {
+      session.smarter5th = next;
     },
     triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
     broadcast: () => broadcastSession(session),
@@ -733,6 +769,10 @@ function buildPublicView(
     ? buildDondPublicView(makeDondAdapter(session), viewerPlayerId)
     : undefined;
 
+  const smarter5thView = session.smarter5th
+    ? buildSmarter5thPublicView(makeSmarter5thAdapter(session), viewerPlayerId, isHost)
+    : undefined;
+
   return {
     pin: session.pin,
     gameId: session.gameId,
@@ -748,6 +788,7 @@ function buildPublicView(
     theFloor: floorView,
     bingo: bingoView,
     dealOrNoDeal: dondView,
+    smarter5th: smarter5thView,
     howToPlaySync: session.howToPlaySync,
     soundCue: session.soundCue,
     confettiNonce: session.confettiNonce,
@@ -763,19 +804,20 @@ function broadcastSession(session: InternalSession) {
     type: 'session_state',
     state: buildPublicView(session, true),
   });
-  const publicPayload =
-    session.mode === 'deal_or_no_deal'
-      ? null
-      : JSON.stringify({
-          type: 'session_state',
-          state: buildPublicView(session, false),
-        });
+  const hasPerPlayerState =
+    session.mode === 'deal_or_no_deal' || session.mode === 'smarter_5th_grader';
+  const publicPayload = hasPerPlayerState
+    ? null
+    : JSON.stringify({
+        type: 'session_state',
+        state: buildPublicView(session, false),
+      });
 
   for (const c of conns) {
     if (c.ws.readyState !== WebSocket.OPEN) continue;
     if (c.role === 'host') {
       c.ws.send(hostPayload);
-    } else if (session.mode === 'deal_or_no_deal') {
+    } else if (hasPerPlayerState) {
       c.ws.send(
         JSON.stringify({
           type: 'session_state',
@@ -1034,6 +1076,10 @@ function initSessionFromGame(game: GameTemplate): InternalSession {
 
   if (game.mode === 'deal_or_no_deal') {
     session.dealOrNoDeal = createDondRuntime(game.dealOrNoDeal?.settings);
+  }
+
+  if (game.mode === 'smarter_5th_grader') {
+    session.smarter5th = createSmarter5thRuntime(game.smarter5th);
   }
 
   sessions.set(pin, session);
@@ -1597,6 +1643,7 @@ async function startServer() {
       theFloor: body.theFloor,
       bingo: body.bingo,
       dealOrNoDeal: body.dealOrNoDeal,
+      smarter5th: body.smarter5th,
     });
     res.status(201).json({ game: sanitizeGameForClient(created) });
   });
@@ -1633,6 +1680,7 @@ async function startServer() {
       theFloor: body.theFloor,
       bingo: body.bingo,
       dealOrNoDeal: body.dealOrNoDeal,
+      smarter5th: body.smarter5th,
       lockPin: body.lockPin,
       removeLockPin: body.removeLockPin,
     });
@@ -1867,6 +1915,9 @@ async function startServer() {
           }
           if (session.mode === 'deal_or_no_deal' && session.dealOrNoDeal) {
             ensureDondPlayerInit(makeDondAdapter(session), player);
+          }
+          if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
+            ensureSmarter5thPlayerInit(makeSmarter5thAdapter(session), player);
           }
           assignedPlayerId = player.id;
         }
@@ -2475,11 +2526,26 @@ async function startServer() {
         return;
       }
 
+      // Player Are You Smarter Than a 5th Grader actions
+      if (conn.role === 'player' && conn.playerId && session.mode === 'smarter_5th_grader' && session.smarter5th) {
+        const player = session.players.find((p) => p.id === conn!.playerId);
+        if (player && handleSmarter5thPlayerAction(makeSmarter5thAdapter(session), player, type, msg)) {
+          return;
+        }
+        return;
+      }
+
       // All remaining actions require host role
       if (conn.role !== 'host') return;
 
       if (session.mode === 'deal_or_no_deal' && session.dealOrNoDeal) {
         if (handleDondHostAction(makeDondAdapter(session), type, msg)) {
+          return;
+        }
+      }
+
+      if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
+        if (handleSmarter5thHostAction(makeSmarter5thAdapter(session), type, msg)) {
           return;
         }
       }
@@ -2528,16 +2594,20 @@ async function startServer() {
             const autoTeam: 'A' | 'B' | null =
               session.mode === 'family_feud' ? (countA <= countB ? 'A' : 'B') : null;
             const newId = `p_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
-            session.players.push({
+            const newPlayer: LivePlayer = {
               id: newId,
               name: cleanName,
               team: autoTeam,
               score: 0,
               connected: true,
               joinedAt: Date.now(),
-            });
+            };
+            session.players.push(newPlayer);
             if (session.mode === 'bingo' && session.bingo) {
               assignUniqueBingoCard(session, newId, cleanName);
+            }
+            if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
+              ensureSmarter5thPlayerInit(makeSmarter5thAdapter(session), newPlayer);
             }
           }
           broadcastSession(session);
@@ -2632,6 +2702,9 @@ async function startServer() {
             startBingoRound(session, 0);
           } else if (session.mode === 'deal_or_no_deal' && session.dealOrNoDeal) {
             startDondGame(makeDondAdapter(session));
+            break;
+          } else if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
+            startSmarter5thGame(makeSmarter5thAdapter(session));
             break;
           }
           broadcastSession(session);

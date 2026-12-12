@@ -4,7 +4,8 @@ export type GameMode =
   | 'millionaire'
   | 'the_floor'
   | 'bingo'
-  | 'deal_or_no_deal';
+  | 'deal_or_no_deal'
+  | 'smarter_5th_grader';
 
 export type JeopardyQuestionType =
   | 'identification'
@@ -161,6 +162,21 @@ export interface DealOrNoDealSettings {
   sideBetMultiplier: number; // Bonus multiplier e.g. 1.5x if side-bet reaches Final 2
 }
 
+export interface Smarter5thCustomQuestion {
+  id: string;
+  grade: 1 | 2 | 3 | 4 | 5 | 6;
+  subjectGroup: string;
+  subCategory: string;
+  question: string;
+  options: [string, string, string, string];
+  correctAnswer: string;
+}
+
+export interface Smarter5thSettings {
+  answerTimerSec: number; // default 20
+  finalTimerSec: number; // default 25
+}
+
 export interface GameTemplate {
   id: string;
   title: string;
@@ -192,6 +208,10 @@ export interface GameTemplate {
   };
   dealOrNoDeal?: {
     settings: DealOrNoDealSettings;
+  };
+  smarter5th?: {
+    settings: Smarter5thSettings;
+    customQuestions?: Smarter5thCustomQuestion[];
   };
 }
 
@@ -226,6 +246,14 @@ export type SessionPhase =
   | 'dond_offer'
   | 'dond_final_choice'
   | 'dond_final_reveal'
+  | 'smarter_grade_intro'
+  | 'smarter_category_vote'
+  | 'smarter_question'
+  | 'smarter_reveal'
+  | 'smarter_grade_survivors'
+  | 'smarter_final_intro'
+  | 'smarter_final_question'
+  | 'smarter_final_reveal'
   | 'game_over';
 
 export type SoundEffectName =
@@ -244,6 +272,11 @@ export type SoundEffectName =
   | 'dond_suspense'
   | 'dond_case_good'
   | 'dond_case_bad'
+  | 'drumroll'
+  | 'chime_think'
+  | 'crowd_gasp'
+  | 'school_bell'
+  | 'cash_register'
   | 'victory';
 
 export interface ActiveJeopardyClueView {
@@ -625,6 +658,80 @@ export interface DealOrNoDealLiveState {
   } | null;
 }
 
+export interface Smarter5thVoteOptionView {
+  tileId: string;
+  grade: 1 | 2 | 3 | 4 | 5 | 6;
+  points: number;
+  subjectGroup: string;
+  subCategory: string;
+  voteCount: number;
+  voterNames: string[];
+}
+
+export interface Smarter5thPlayerRosterEntry {
+  playerId: string;
+  playerName: string;
+  score: number;
+  eliminated: boolean;
+  cheatUsed: boolean;
+  hasAnsweredCurrent: boolean;
+  hasVotedCurrent: boolean;
+  lastOutcome: 'pending' | 'correct' | 'wrong' | 'timeout' | 'spectating' | null;
+  lastPointsDelta: number;
+}
+
+export interface Smarter5thLiveState {
+  settings: Smarter5thSettings;
+  currentGrade: 1 | 2 | 3 | 4 | 5 | 6;
+  questionNumberInGrade: 1 | 2;
+  totalQuestionsInGrade: 1 | 2;
+  questionsCompleted: number;
+  totalBoardQuestions: number; // 10 grade questions + 1 final = 11 (10 main)
+  voteOptions: Smarter5thVoteOptionView[];
+  totalVotesCast: number;
+  winningVoteTileId: string | null;
+  activeQuestion: {
+    tileId: string | null;
+    grade: 1 | 2 | 3 | 4 | 5 | 6;
+    points: number;
+    subjectGroup: string;
+    subCategory: string;
+    question: string;
+    options: [string, string, string, string];
+    isFinalRound: boolean;
+    answersLocked: boolean;
+    correctIndex: number | null; // null until reveal for projector/players
+    correctAnswer: string | null; // null until reveal for projector/players
+    hostCorrectIndex: number | null; // visible ONLY on Host View
+    hostCorrectAnswer: string | null; // visible ONLY on Host View
+  } | null;
+  timerEndsAt: number | null;
+  timerDurationSec: number;
+  answeredCount: number;
+  activeSurvivorCount: number;
+  roster: Smarter5thPlayerRosterEntry[];
+  lastRoundSummary: {
+    correctCount: number;
+    eliminatedNames: string[];
+    allEliminated: boolean;
+  } | null;
+  gradeSummary: {
+    grade: 1 | 2 | 3 | 4 | 5 | 6;
+    survivorNames: string[];
+    eliminatedInGradeNames: string[];
+  } | null;
+  // Per-player personalized fields (null/false on host/projector views)
+  myEliminated: boolean;
+  myCheatUsed: boolean;
+  myCheatSuggestion: {
+    optionIndex: number;
+    optionText: string;
+    classmateName: string;
+  } | null;
+  mySelectedOption: number | null;
+  myVotedTileId: string | null;
+}
+
 export interface LiveSessionState {
   pin: string;
   gameId: string;
@@ -640,6 +747,7 @@ export interface LiveSessionState {
   theFloor?: TheFloorLiveState;
   bingo?: BingoLiveState;
   dealOrNoDeal?: DealOrNoDealLiveState;
+  smarter5th?: Smarter5thLiveState;
   howToPlaySync: {
     open: boolean;
     playing: boolean;

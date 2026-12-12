@@ -698,6 +698,23 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
       },
     },
   },
+  {
+    id: 'builtin_smarter_5th_grader',
+    title: 'Are You Smarter Than a 5th Grader? Classroom Challenge',
+    description:
+      'Classroom sudden-death trivia across Grades 1–5 (2 tiles per grade) plus a 6th Grade 500-pt Final Round! Take turns picking categories, answer simultaneously, and use 1 private Cheat lifeline.',
+    mode: 'smarter_5th_grader',
+    createdAt: '2026-01-21T08:00:00.000Z',
+    updatedAt: '2026-01-21T08:00:00.000Z',
+    isBuiltIn: true,
+    smarter5th: {
+      settings: {
+        answerTimerSec: 20,
+        finalTimerSec: 25,
+      },
+      customQuestions: [],
+    },
+  },
 ];
 
 function ensureDbFile(): DatabaseSchema {

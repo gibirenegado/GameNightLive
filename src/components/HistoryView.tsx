@@ -102,7 +102,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                 ? 'Bingo'
                                 : rec.mode === 'deal_or_no_deal'
                                   ? 'Deal or No Deal'
-                                  : 'The Floor'}
+                                  : rec.mode === 'smarter_5th_grader'
+                                    ? 'Are You Smarter Than a 5th Grader?'
+                                    : 'The Floor'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-num">PIN {rec.pin}</span>
@@ -121,7 +123,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                         {rec.winnerName}
                       </p>
                       <p className="font-mono-num text-lg font-extrabold text-emerald-400">
-                        {rec.mode === 'family_feud'
+                        {rec.mode === 'family_feud' || rec.mode === 'smarter_5th_grader'
                           ? formatPoints(rec.winnerScore)
                           : formatPeso(rec.winnerScore)}
                       </p>
@@ -150,7 +152,7 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                               {s.name}
                             </span>
                             <span className="font-mono-num font-bold text-amber-300 ml-2">
-                              {rec.mode === 'family_feud'
+                              {rec.mode === 'family_feud' || rec.mode === 'smarter_5th_grader'
                                 ? formatPoints(s.score)
                                 : formatPeso(s.score)}
                             </span>

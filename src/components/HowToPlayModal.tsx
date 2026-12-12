@@ -5,6 +5,7 @@ import {
   Briefcase,
   CircleDot,
   Crown,
+  GraduationCap,
   HelpCircle,
   Pause,
   Play,
@@ -38,7 +39,8 @@ interface SlideScene {
     | 'safehaven'
     | 'floor'
     | 'bingo'
-    | 'dond';
+    | 'dond'
+    | 'smarter5th';
 }
 
 const JEOPARDY_SCENES: SlideScene[] = [
@@ -371,6 +373,61 @@ const DOND_SCENES: SlideScene[] = [
   },
 ];
 
+const SMARTER_5TH_SCENES: SlideScene[] = [
+  {
+    id: 's1',
+    title: 'Sequential Grades & 4-Category Vote',
+    subtitle: 'Start in 1st Grade · Vote Before Every Question',
+    bullets: [
+      'Each round opens with the current Grade level—starting in 1st Grade before unlocking 2nd through 5th.',
+      'Before every question, the Host projects 4 random categories and surviving players vote on their phone.',
+    ],
+    narration:
+      'Welcome to Are You Smarter Than a 5th Grader on Game Night Live! Every round begins with one grade at a time, starting in first grade. Before each question, surviving players vote on their phones across four random categories.',
+    durationMs: 10000,
+    icon: 'smarter5th',
+  },
+  {
+    id: 's2',
+    title: 'Host Controls, Key & Sudden Death',
+    subtitle: 'Secret Host Answer Key · Wrong Answer Eliminates',
+    bullets: [
+      'The Host sees the secret correct answer and controls when categories, questions, answers, and rounds appear.',
+      'All surviving players answer simultaneously—one wrong answer or timeout drops you out of sudden death!',
+    ],
+    narration:
+      'The host sees the secret answer key and controls when each category vote, question, and reveal appears. Every survivor answers before the clock locks—miss once and you drop out!',
+    durationMs: 9500,
+    icon: 'buzz',
+  },
+  {
+    id: 's3',
+    title: '1x Cheat Lifeline & Grade Survivors',
+    subtitle: 'Phone-a-Classmate · Celebrate Round Survivors',
+    bullets: [
+      'Tap Cheat once per match during Grades 1–5 for a private classmate suggestion (75% accurate).',
+      'After two questions in a grade, the screen celebrates all Grade Survivors before advancing to the next grade.',
+    ],
+    narration:
+      'Need help on a tough clue? Tap Cheat once during Grades one through five for a private classmate tip. At the end of each grade, the screen celebrates every survivor before advancing upward!',
+    durationMs: 9500,
+    icon: 'join',
+  },
+  {
+    id: 's4',
+    title: '6th Grade Final Bonus (+500 pts)',
+    subtitle: 'Final Category Vote · No Cheat Allowed',
+    bullets: [
+      '5th Grade survivors vote on a 6th Grade Final category worth +500 bonus points.',
+      'Cheat is disabled in the Final Round—missing earns 0 bonus pts while keeping your banked score!',
+    ],
+    narration:
+      'Survivors of fifth grade vote on a sixth grade final challenge worth five hundred bonus points with no cheating allowed. Highest total score takes the crown!',
+    durationMs: 9000,
+    icon: 'podium',
+  },
+];
+
 function selectFemaleEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
   if (english.length === 0) return null;
@@ -444,7 +501,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
               ? BINGO_SCENES
               : selectedMode === 'deal_or_no_deal'
                 ? DOND_SCENES
-                : JEOPARDY_SCENES,
+                : selectedMode === 'smarter_5th_grader'
+                  ? SMARTER_5TH_SCENES
+                  : JEOPARDY_SCENES,
     [selectedMode]
   );
 
@@ -822,6 +881,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
         return <CircleDot className="h-14 w-14 text-rose-300" />;
       case 'dond':
         return <Briefcase className="h-14 w-14 text-amber-300" />;
+      case 'smarter5th':
+        return <GraduationCap className="h-14 w-14 text-emerald-300" />;
     }
   };
 
@@ -920,6 +981,20 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
                   }`}
                 >
                   Deal or No Deal
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode('smarter_5th_grader');
+                    jumpToSlide(0);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selectedMode === 'smarter_5th_grader'
+                      ? 'bg-emerald-500 text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  5th Grader?
                 </button>
               </div>
             )}

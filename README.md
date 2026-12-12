@@ -9,7 +9,7 @@
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
 [![Express & WebSockets](https://img.shields.io/badge/Express_%2B_ws-Realtime-10B981?style=for-the-badge&logo=node.js&logoColor=white)](https://expressjs.com/)
 
-Host six authentic broadcast-style shows with QR-code phone joining, live WebSocket synchronization, AI-generated question boards, synthesized studio sound effects, and dedicated Projector Mode.
+Host seven authentic broadcast-style shows with QR-code phone joining, live WebSocket synchronization, AI-generated question boards, synthesized studio sound effects, and dedicated Projector Mode.
 
 </div>
 
@@ -27,6 +27,7 @@ Each show has its own dedicated **Dashboard & Game Library**, TV-authentic color
 | **The Floor** | Host-managed contestant roster (no phone login required), 12+ category squares + AI category builder, alternating dual countdown clocks (configurable from `45s`), and `-3s` Pass penalties. | Philippine Peso (`₱`) |
 | **3D Roulette Bingo** | Bright daylight Bingo Hall theme, interactive 3D tumbling ball cage with persistent ball history, guaranteed unique phone cards with replayable Card Codes, multi-round pattern setup (Line, 4 Corners, Blackout, and more), and false-Bingo penalty replacement. | Philippine Peso (`₱`) |
 | **Deal or No Deal** | Side-staged personal briefcase, 3D metallic hinge opening with proportionate cheers/groans, 3-ring Banker call with deep male voiceover & round-scaled offers, plus **Original Solo**, **The Syndicate** (co-op voting), and **Briefcase Battle** modes. | Philippine Peso (`₱`) |
+| **Are You Smarter Than a 5th Grader?** | Classroom chalkboard theme, 10 curriculum tiles across Grades 1–5 (24 elementary subcategories), turn-based tile picking, simultaneous timed answers, Sudden Death elimination, 1x private **Cheat** classmate whisper, and a `+500 pts` **6th Grade Final Round**. | Points (`pts`) |
 
 ---
 
@@ -121,13 +122,14 @@ A [`vercel.json`](./vercel.json) SPA rewrite config is included if you host the 
 ├── server.ts                 # Express API, WebSocket game hub & state projections
 ├── server/
 │   ├── dondEngine.ts         # Deal or No Deal state machine (Original, Syndicate, Battle)
+│   ├── smarter5thEngine.ts   # Are You Smarter Than a 5th Grader? state machine
 │   ├── gemini.ts             # Server-side @google/genai generators with retry & fallback
 │   └── store.ts              # JSON persistence & built-in preset game library
 ├── src/
 │   ├── App.tsx               # App shell, navigation, lobby & live session router
-│   ├── types.ts              # Shared TypeScript interfaces for all 6 game modes
+│   ├── types.ts              # Shared TypeScript interfaces for all 7 game modes
 │   ├── components/           # Mode arenas, player phone views, projector, modals & podium
-│   ├── data/                 # Built-in The Floor visual/clue preset categories
+│   ├── data/                 # Built-in The Floor & Smarter Than a 5th Grader question banks
 │   └── utils/                # Sound engine, Bingo cards, DOND math, formatting & exports
 ├── render.yaml               # Render web service blueprint
 ├── vercel.json               # Vercel SPA rewrite rules

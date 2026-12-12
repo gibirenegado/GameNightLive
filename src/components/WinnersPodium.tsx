@@ -152,7 +152,7 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
                 )}
               </div>
               <p className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-300">
-                {session.mode === 'family_feud'
+                {session.mode === 'family_feud' || session.mode === 'smarter_5th_grader'
                   ? formatPoints(slot.entry.score)
                   : formatPeso(slot.entry.score)}
               </p>
@@ -207,7 +207,7 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
                   )}
                 </div>
                 <span className="font-mono-num font-bold text-amber-300 shrink-0">
-                  {session.mode === 'family_feud'
+                  {session.mode === 'family_feud' || session.mode === 'smarter_5th_grader'
                     ? formatPoints(entry.score)
                     : formatPeso(entry.score)}
                 </span>

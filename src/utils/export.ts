@@ -4,26 +4,39 @@ import autoTable from 'jspdf-autotable';
 import type { MatchHistoryRecord } from '../types';
 import { formatPeso, formatPoints } from './format';
 
+function getModeLabel(mode: MatchHistoryRecord['mode']): string {
+  switch (mode) {
+    case 'jeopardy':
+      return 'Jeopardy';
+    case 'family_feud':
+      return 'Family Feud';
+    case 'millionaire':
+      return 'Who Wants to Be a Millionaire';
+    case 'bingo':
+      return 'Bingo';
+    case 'deal_or_no_deal':
+      return 'Deal or No Deal';
+    case 'smarter_5th_grader':
+      return 'Are You Smarter Than a 5th Grader?';
+    default:
+      return 'The Floor';
+  }
+}
+
+function isPointsMode(mode: MatchHistoryRecord['mode']): boolean {
+  return mode === 'family_feud' || mode === 'smarter_5th_grader';
+}
+
 export function exportHistoryToExcel(records: MatchHistoryRecord[]) {
   const summaryRows = records.map((rec) => ({
     Date: new Date(rec.completedAt).toLocaleString(),
     PIN: rec.pin,
     Game: rec.gameTitle,
-    Mode:
-      rec.mode === 'jeopardy'
-        ? 'Jeopardy'
-        : rec.mode === 'family_feud'
-          ? 'Family Feud'
-          : rec.mode === 'millionaire'
-            ? 'Who Wants to Be a Millionaire'
-            : rec.mode === 'bingo'
-              ? 'Bingo'
-              : rec.mode === 'deal_or_no_deal'
-                ? 'Deal or No Deal'
-                : 'The Floor',
+    Mode: getModeLabel(rec.mode),
     Winner: rec.winnerName,
-    'Winning Score':
-      rec.mode === 'family_feud' ? formatPoints(rec.winnerScore) : formatPeso(rec.winnerScore),
+    'Winning Score': isPointsMode(rec.mode)
+      ? formatPoints(rec.winnerScore)
+      : formatPeso(rec.winnerScore),
     Participants: rec.standings.length,
   }));
 
@@ -34,22 +47,11 @@ export function exportHistoryToExcel(records: MatchHistoryRecord[]) {
         Date: new Date(rec.completedAt).toLocaleString(),
         PIN: rec.pin,
         Game: rec.gameTitle,
-        Mode:
-          rec.mode === 'jeopardy'
-            ? 'Jeopardy'
-            : rec.mode === 'family_feud'
-              ? 'Family Feud'
-              : rec.mode === 'millionaire'
-                ? 'Who Wants to Be a Millionaire'
-                : rec.mode === 'bingo'
-                  ? 'Bingo'
-                  : rec.mode === 'deal_or_no_deal'
-                    ? 'Deal or No Deal'
-                    : 'The Floor',
+        Mode: getModeLabel(rec.mode),
         Rank: s.rank,
         Name: s.name,
         Team: s.team || '-',
-        Score: rec.mode === 'family_feud' ? formatPoints(s.score) : formatPeso(s.score),
+        Score: isPointsMode(rec.mode) ? formatPoints(s.score) : formatPeso(s.score),
       });
     });
   });
@@ -68,7 +70,7 @@ export function exportHistoryToPdf(records: MatchHistoryRecord[]) {
   doc.text('Game Night Live — Match History Report', 14, 18);
   doc.setFontSize(10);
   doc.setTextColor(100);
-  doc.text(`Generated ${new Date().toLocaleString()} · All amounts in Philippine Peso (PHP)`, 14, 25);
+  doc.text(`Generated ${new Date().toLocaleString()} · Peso (₱) & Points (pts) Match Records`, 14, 25);
 
   autoTable(doc, {
     startY: 32,
@@ -77,25 +79,15 @@ export function exportHistoryToPdf(records: MatchHistoryRecord[]) {
       new Date(rec.completedAt).toLocaleString(),
       rec.pin,
       rec.gameTitle,
-      rec.mode === 'jeopardy'
-        ? 'Jeopardy'
-        : rec.mode === 'family_feud'
-          ? 'Family Feud'
-          : rec.mode === 'millionaire'
-            ? 'Who Wants to Be a Millionaire'
-            : rec.mode === 'bingo'
-              ? 'Bingo'
-              : rec.mode === 'deal_or_no_deal'
-                ? 'Deal or No Deal'
-                : 'The Floor',
+      getModeLabel(rec.mode),
       rec.winnerName,
-      rec.mode === 'family_feud' ? formatPoints(rec.winnerScore) : formatPeso(rec.winnerScore),
+      isPointsMode(rec.mode) ? formatPoints(rec.winnerScore) : formatPeso(rec.winnerScore),
       rec.standings
         .slice(0, 3)
         .map(
           (s) =>
             `#${s.rank} ${s.name} (${
-              rec.mode === 'family_feud' ? formatPoints(s.score) : formatPeso(s.score)
+              isPointsMode(rec.mode) ? formatPoints(s.score) : formatPeso(s.score)
             })`
         )
         .join(' | '),
