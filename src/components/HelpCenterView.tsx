@@ -74,6 +74,14 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
             <Play className="h-3.5 w-3.5 fill-current text-emerald-400" />
             5th Grader? Walkthrough
           </button>
+          <button
+            type="button"
+            onClick={() => onOpenHowToPlay('mafia_werewolf')}
+            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+          >
+            <Play className="h-3.5 w-3.5 fill-current text-rose-400" />
+            Mafia &amp; Werewolf Walkthrough
+          </button>
         </div>
       </div>
 
@@ -160,9 +168,9 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
             </h3>
             <p className="text-sm text-slate-400">
               In The Floor, no phone join is required—just type player names before starting the
-              show. Pick any territory category and duel head-to-head on a changeable 45-second
-              clock where correct answers switch turns immediately and passing costs a 3-second
-              penalty. First clock to hit 0.0s is eliminated!
+              show. Pick any territory category and duel head-to-head naming pictures on a
+              changeable 45-second clock where correct answers switch turns immediately and passing
+              costs a 3-second penalty. First clock to hit 0.0s is eliminated!
             </p>
           </div>
         </div>
@@ -199,7 +207,7 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 flex items-start gap-4 md:col-span-2">
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 flex items-start gap-4">
           <HelpCircle className="h-6 w-6 text-emerald-400 shrink-0 mt-0.5" />
           <div className="space-y-1">
             <h3 className="font-display text-base font-bold text-white">
@@ -211,6 +219,21 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
               their phones while the Host sees the private answer key and controls reveals. One wrong answer
               or timeout drops a player out; each grade finishes with a Survivors celebration screen before
               advancing toward the 500-pt 6th Grade Final (no Cheat allowed).
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 flex items-start gap-4">
+          <HelpCircle className="h-6 w-6 text-rose-400 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <h3 className="font-display text-base font-bold text-white">
+              Mafia &amp; Werewolf · AI Voice Moderator &amp; Secret Phone Roles
+            </h3>
+            <p className="text-sm text-slate-400">
+              Switch seamlessly between Mafia Noir and Werewolf Village with 5 to 20+ players. Secret
+              roles deal privately to phones while an AI voice moderator guides Sleep, Mafia targets,
+              Doctor saves, Detective investigations, and Vigilante shots before live Day Discussion
+              and secret-ballot tie-breaker voting!
             </p>
           </div>
         </div>

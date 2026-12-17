@@ -18,13 +18,19 @@ function getModeLabel(mode: MatchHistoryRecord['mode']): string {
       return 'Deal or No Deal';
     case 'smarter_5th_grader':
       return 'Are You Smarter Than a 5th Grader?';
+    case 'mafia_werewolf':
+      return 'Mafia & Werewolf';
     default:
       return 'The Floor';
   }
 }
 
 function isPointsMode(mode: MatchHistoryRecord['mode']): boolean {
-  return mode === 'family_feud' || mode === 'smarter_5th_grader';
+  return (
+    mode === 'family_feud' ||
+    mode === 'smarter_5th_grader' ||
+    mode === 'mafia_werewolf'
+  );
 }
 
 export function exportHistoryToExcel(records: MatchHistoryRecord[]) {

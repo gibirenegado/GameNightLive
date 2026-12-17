@@ -5,7 +5,8 @@ export type GameMode =
   | 'the_floor'
   | 'bingo'
   | 'deal_or_no_deal'
-  | 'smarter_5th_grader';
+  | 'smarter_5th_grader'
+  | 'mafia_werewolf';
 
 export type JeopardyQuestionType =
   | 'identification'
@@ -89,15 +90,21 @@ export type FloorCategoryType =
   | 'flags'
   | 'landmarks'
   | 'food'
+  | 'fruits_veggies'
   | 'animals'
+  | 'sea_creatures'
   | 'brands'
   | 'music'
   | 'science'
   | 'sports'
+  | 'vehicles'
   | 'movies'
   | 'philippines'
   | 'objects'
   | 'mythology'
+  | 'nature'
+  | 'clothing'
+  | 'dinosaurs'
   | 'custom';
 
 export type FloorPromptType = 'flag' | 'visual_card' | 'image' | 'clue';
@@ -172,9 +179,49 @@ export interface Smarter5thCustomQuestion {
   correctAnswer: string;
 }
 
+export type Smarter5thPack = 'classroom' | 'agriculture' | 'philippines';
+
 export interface Smarter5thSettings {
+  pack?: Smarter5thPack; // default 'classroom'
   answerTimerSec: number; // default 20
   finalTimerSec: number; // default 25
+}
+
+export type MafiaTheme = 'mafia' | 'werewolf';
+
+export type MafiaRoleId =
+  | 'mafia'
+  | 'doctor'
+  | 'detective'
+  | 'vigilante'
+  | 'jester'
+  | 'townsperson';
+
+export type MafiaAlignment = 'mafia' | 'town' | 'neutral';
+
+export type MafiaNightStage =
+  | 'sleep'
+  | 'mafia_turn'
+  | 'doctor_turn'
+  | 'detective_turn'
+  | 'vigilante_turn'
+  | 'resolution';
+
+export interface MafiaSettings {
+  theme: MafiaTheme;
+  mafiaCount: number | null; // null = auto ~22% of players
+  enableDoctor: boolean;
+  doctorCanSelfHeal: boolean;
+  doctorNoConsecutiveRepeat: boolean;
+  enableDetective: boolean;
+  enableVigilante: boolean;
+  vigilanteMode: 'night_shot' | 'on_death';
+  enableJester: boolean;
+  discussionTimerSec: number; // 60..300 (default 180)
+  nightActionTimeoutSec: number; // 15..45 (default 25)
+  votingTimerSec: number; // 30..90 (default 45)
+  tieRule: 'runoff' | 'no_elimination';
+  voiceModeratorEnabled: boolean;
 }
 
 export interface GameTemplate {
@@ -212,6 +259,9 @@ export interface GameTemplate {
   smarter5th?: {
     settings: Smarter5thSettings;
     customQuestions?: Smarter5thCustomQuestion[];
+  };
+  mafiaWerewolf?: {
+    settings: MafiaSettings;
   };
 }
 
@@ -254,6 +304,12 @@ export type SessionPhase =
   | 'smarter_final_intro'
   | 'smarter_final_question'
   | 'smarter_final_reveal'
+  | 'mafia_role_reveal'
+  | 'mafia_night'
+  | 'mafia_day_morning'
+  | 'mafia_day_discussion'
+  | 'mafia_day_voting'
+  | 'mafia_vote_reveal'
   | 'game_over';
 
 export type SoundEffectName =
@@ -277,6 +333,9 @@ export type SoundEffectName =
   | 'crowd_gasp'
   | 'school_bell'
   | 'cash_register'
+  | 'mafia_night'
+  | 'mafia_morning'
+  | 'mafia_save'
   | 'victory';
 
 export interface ActiveJeopardyClueView {
@@ -681,6 +740,7 @@ export interface Smarter5thPlayerRosterEntry {
 }
 
 export interface Smarter5thLiveState {
+  pack: Smarter5thPack;
   settings: Smarter5thSettings;
   currentGrade: 1 | 2 | 3 | 4 | 5 | 6;
   questionNumberInGrade: 1 | 2;
@@ -732,6 +792,108 @@ export interface Smarter5thLiveState {
   myVotedTileId: string | null;
 }
 
+export interface MafiaPublicPlayerEntry {
+  playerId: string;
+  playerName: string;
+  alive: boolean;
+  connected: boolean;
+  roleReady: boolean;
+  revealedRole: MafiaRoleId | null; // null while alive unless game_over or Host peek
+  eliminatedRound: number | null;
+  eliminatedReason: 'night' | 'vote' | 'vigilante' | 'hunter_revenge' | null;
+}
+
+export interface MafiaNightLogEntry {
+  round: number;
+  mafiaTargetName: string | null;
+  doctorSavedName: string | null;
+  wasSaved: boolean;
+  detectiveTargetName: string | null;
+  detectiveVerdict: 'mafia' | 'town' | null;
+  vigilanteTargetName: string | null;
+  casualties: { playerId: string; playerName: string; role: MafiaRoleId; cause: string }[];
+  dayEliminated: { playerId: string; playerName: string; role: MafiaRoleId } | null;
+}
+
+export interface MafiaVoteBreakdownEntry {
+  voterId: string;
+  voterName: string;
+  targetId: string | null; // null = Abstain / Skip
+  targetName: string;
+}
+
+export interface MafiaLiveState {
+  theme: MafiaTheme;
+  settings: MafiaSettings;
+  roundNumber: number;
+  nightStage: MafiaNightStage | null;
+  pendingRevengeHunterId: string | null;
+  pendingRevengeHunterName: string | null;
+  timerEndsAt: number | null;
+  timerDurationSec: number;
+  players: MafiaPublicPlayerEntry[];
+  readyCount: number;
+  totalPlayers: number;
+  livingCount: number;
+  livingMafiaCount: number | null; // null until game_over (host sees count)
+  recommendedMafiaCount: number;
+  activeMafiaCount: number;
+  narration: {
+    nonce: number;
+    text: string;
+    tone: 'night' | 'morning' | 'tension' | 'victory';
+    timestamp: number;
+  } | null;
+  // Discussion & Voting public counters
+  skipVotesCount: number;
+  skipMajorityNeeded: number;
+  votingStage: 'primary' | 'runoff' | null;
+  runoffCandidateIds: string[];
+  votesCastCount: number;
+  voteBreakdown: MafiaVoteBreakdownEntry[] | null; // null until voting closes
+  voteOutcomeSummary: {
+    eliminatedPlayerId: string | null;
+    eliminatedPlayerName: string | null;
+    eliminatedRole: MafiaRoleId | null;
+    isTie: boolean;
+    tiedNames: string[];
+    message: string;
+  } | null;
+  morningSummary: {
+    headline: string;
+    detail: string;
+    casualties: { playerId: string; playerName: string; role: MafiaRoleId }[];
+    savedByDoctor: boolean;
+  } | null;
+  winnerFaction: 'town' | 'mafia' | 'jester' | null;
+  winnerHeadline: string | null;
+  nightLog: MafiaNightLogEntry[] | null; // null until game_over (or Host peek)
+  hostSecretRoles?: Record<string, MafiaRoleId>; // strictly Host-only when requested
+  // Per-player private fields (strictly scoped server-side)
+  myRole: MafiaRoleId | null;
+  myAlignment: MafiaAlignment | null;
+  myAlive: boolean;
+  myRoleReady: boolean;
+  myTeammates: { playerId: string; playerName: string; alive: boolean }[];
+  myNightActionDone: boolean;
+  mafiaTeamSelections: Record<string, string | null> | null; // Mafia only during mafia_turn
+  mafiaTeamConfirmedIds: string[];
+  myLastDoctorTargetId: string | null;
+  myDetectiveResult: {
+    targetPlayerId: string;
+    targetName: string;
+    verdict: 'mafia' | 'town';
+  } | null;
+  myDetectiveHistory: {
+    round: number;
+    targetName: string;
+    verdict: 'mafia' | 'town';
+  }[];
+  myVigilanteShotUsed: boolean;
+  mySkippedToVote: boolean;
+  myVoteTargetId: string | 'abstain' | null;
+}
+
 export interface LiveSessionState {
   pin: string;
   gameId: string;
@@ -748,6 +910,7 @@ export interface LiveSessionState {
   bingo?: BingoLiveState;
   dealOrNoDeal?: DealOrNoDealLiveState;
   smarter5th?: Smarter5thLiveState;
+  mafiaWerewolf?: MafiaLiveState;
   howToPlaySync: {
     open: boolean;
     playing: boolean;

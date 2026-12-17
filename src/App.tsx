@@ -27,12 +27,14 @@ import { TheFloorArena } from './components/TheFloorArena';
 import { BingoArena } from './components/BingoArena';
 import { DealOrNoDealArena } from './components/DealOrNoDealArena';
 import { Smarter5thArena } from './components/Smarter5thArena';
+import { MafiaWerewolfArena } from './components/MafiaWerewolfArena';
 import { WinnersPodium } from './components/WinnersPodium';
 import { PlayerBuzzerView } from './components/PlayerBuzzerView';
 import type { BingoPlayerNotice } from './components/PlayerBingoView';
 import { ProjectorView } from './components/ProjectorView';
 
 type NavTab = 'home' | 'library' | 'session' | 'history' | 'help';
+const PLAYER_SESSION_STORAGE_KEY = 'stagepulse_player_session';
 
 export default function App() {
   const urlParams = new URLSearchParams(window.location.search);
@@ -155,7 +157,9 @@ export default function App() {
   useEffect(() => {
     if (!liveSession || liveSession.phase === 'game_over') {
       soundEngine.stopMusic();
-      soundEngine.stopSpeech();
+      if (!liveSession || liveSession.mode !== 'mafia_werewolf') {
+        soundEngine.stopSpeech();
+      }
     }
   }, [liveSession?.phase, liveSession]);
 
@@ -235,6 +239,11 @@ export default function App() {
           }
 
           if (msg.type === 'kicked' || msg.type === 'session_closed') {
+            try {
+              localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+            } catch {
+              // ignore storage restrictions
+            }
             setSessionBannerError(msg.error || msg.message || 'Session ended.');
             setLiveSession(null);
             setSessionRole(null);
@@ -254,6 +263,20 @@ export default function App() {
             setBingoNotice(null);
             if (msg.playerId) setPlayerId(msg.playerId);
             if (msg.state) setLiveSession(msg.state);
+            if (opts.role === 'player' && msg.playerId && opts.playerName) {
+              try {
+                localStorage.setItem(
+                  PLAYER_SESSION_STORAGE_KEY,
+                  JSON.stringify({
+                    pin: opts.pin,
+                    playerId: msg.playerId,
+                    playerName: opts.playerName,
+                  })
+                );
+              } catch {
+                // ignore storage restrictions
+              }
+            }
             setActiveTab('session');
             return;
           }
@@ -313,13 +336,61 @@ export default function App() {
     }
   };
 
+  // Auto-rejoin saved player session on mobile screen lock / page refresh
+  const attemptedAutoRejoinRef = useRef(false);
+  useEffect(() => {
+    if (attemptedAutoRejoinRef.current || projectorMode || initialModeParam === 'projector') return;
+    attemptedAutoRejoinRef.current = true;
+    try {
+      const raw = localStorage.getItem(PLAYER_SESSION_STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        pin?: string;
+        playerId?: string;
+        playerName?: string;
+      };
+      if (!saved.pin || !saved.playerId || !saved.playerName) return;
+      if (initialPinParam && initialPinParam !== saved.pin) return;
+      void apiFetch(`/api/sessions/${saved.pin}`)
+        .then(() => {
+          connectToSession({
+            pin: saved.pin!,
+            role: 'player',
+            playerName: saved.playerName!,
+            existingPlayerId: saved.playerId!,
+          });
+        })
+        .catch(() => {
+          try {
+            localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+          } catch {
+            // ignore
+          }
+        });
+    } catch {
+      // ignore invalid saved session
+    }
+  }, [projectorMode, initialModeParam, initialPinParam, connectToSession]);
+
   // Player joins via PIN
   const handleJoinWithPin = async (pin: string, name: string) => {
     setJoiningSession(true);
     setJoinError(null);
     try {
       await apiFetch(`/api/sessions/${pin}`);
-      connectToSession({ pin, role: 'player', playerName: name });
+      let existingPlayerId: string | undefined;
+      try {
+        const raw = localStorage.getItem(PLAYER_SESSION_STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw) as { pin?: string; playerId?: string };
+          if (saved.pin === pin && saved.playerId) {
+            existingPlayerId = saved.playerId;
+          }
+        }
+      } catch {
+        // ignore
+      }
+      connectToSession({ pin, role: 'player', playerName: name, existingPlayerId });
     } catch (err) {
       setJoiningSession(false);
       setJoinError(err instanceof Error ? err.message : 'Game session not found.');
@@ -500,7 +571,9 @@ export default function App() {
               ? 'bg-[#120408] text-slate-100'
               : activeStageMode === 'smarter_5th_grader'
                 ? 'bg-[#072118] text-slate-100'
-                : 'bg-slate-950 text-slate-100';
+                : activeStageMode === 'mafia_werewolf'
+                  ? 'bg-[#060813] text-slate-100'
+                  : 'bg-slate-950 text-slate-100';
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${appBgClass}`}>
@@ -779,7 +852,20 @@ export default function App() {
                 onSmarterSubmitAnswer={(optionIndex) =>
                   sendWs({ type: 'player:smarter_submit_answer', optionIndex })
                 }
+                onMafiaReady={() => sendWs({ type: 'player:mafia_ready' })}
+                onMafiaNightAction={(payload) =>
+                  sendWs({ type: 'player:mafia_night_action', ...payload })
+                }
+                onMafiaSkipToVote={() => sendWs({ type: 'player:mafia_skip_to_vote' })}
+                onMafiaCastVote={(targetPlayerId) =>
+                  sendWs({ type: 'player:mafia_cast_vote', targetPlayerId })
+                }
                 onLeaveSession={() => {
+                  try {
+                    localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
+                  } catch {
+                    // ignore
+                  }
                   disconnectSocket();
                   setLiveSession(null);
                   setSessionRole(null);
@@ -883,6 +969,12 @@ export default function App() {
                         type: 'host:bingo_update_config',
                         rounds,
                         autoDrawSec,
+                      })
+                    }
+                    onUpdateMafiaSettings={(settings) =>
+                      sendWs({
+                        type: 'host:mafia_update_settings',
+                        settings,
                       })
                     }
                     onOpenProjector={() => openProjectorWindow(liveSession.pin)}
@@ -1129,10 +1221,28 @@ export default function App() {
                     />
                   )}
 
+                {liveSession.mode === 'mafia_werewolf' &&
+                  liveSession.phase.startsWith('mafia_') && (
+                    <MafiaWerewolfArena
+                      session={liveSession}
+                      isHost
+                      onStartNight={() => sendWs({ type: 'host:mafia_start_night' })}
+                      onAdvanceNightStage={() =>
+                        sendWs({ type: 'host:mafia_advance_night_stage' })
+                      }
+                      onStartDiscussion={() => sendWs({ type: 'host:mafia_start_discussion' })}
+                      onStartVoting={() => sendWs({ type: 'host:mafia_start_voting' })}
+                      onCloseVoting={() => sendWs({ type: 'host:mafia_close_voting' })}
+                      onPlayAgain={() => sendWs({ type: 'host:mafia_play_again' })}
+                      onEndGame={() => sendWs({ type: 'host:end_game' })}
+                    />
+                  )}
+
                 {liveSession.phase === 'game_over' && (
                   <WinnersPodium
                     session={liveSession}
                     isHost
+                    onMafiaPlayAgain={() => sendWs({ type: 'host:mafia_play_again' })}
                     onBackToLibrary={() => setActiveTab('library')}
                     onCloseSession={() => {
                       sendWs({ type: 'host:close_session' });

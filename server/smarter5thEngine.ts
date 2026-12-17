@@ -4,15 +4,16 @@ import type {
   SessionPhase,
   Smarter5thCustomQuestion,
   Smarter5thLiveState,
+  Smarter5thPack,
   Smarter5thPlayerRosterEntry,
   Smarter5thSettings,
   Smarter5thVoteOptionView,
   SoundEffectName,
 } from '../src/types.ts';
 import {
+  getQuestionsForSmarter5thPack,
   pickFourCategoryVoteQuestions,
   SMARTER_5TH_GRADE_POINTS,
-  SMARTER_5TH_QUESTIONS,
   type Smarter5thQuestion,
 } from '../src/data/smarterThan5thGraderQuestions.ts';
 
@@ -107,13 +108,19 @@ function shuffleOptionsWithCorrect(
   };
 }
 
+function resolveSmarter5thPack(raw?: string): Smarter5thPack {
+  if (raw === 'agriculture' || raw === 'philippines') return raw;
+  return 'classroom';
+}
+
 function getMergedQuestionPool(s: InternalSmarter5thRuntime): Smarter5thQuestion[] {
+  const basePool = getQuestionsForSmarter5thPack(resolveSmarter5thPack(s.settings.pack));
   return [
-    ...SMARTER_5TH_QUESTIONS,
+    ...basePool,
     ...(s.customQuestions || []).map((cq) => ({
       ...cq,
-      subjectGroup: cq.subjectGroup as Smarter5thQuestion['subjectGroup'],
-      subCategory: cq.subCategory as Smarter5thQuestion['subCategory'],
+      subjectGroup: cq.subjectGroup,
+      subCategory: cq.subCategory,
     })),
   ];
 }
@@ -122,6 +129,7 @@ export function createSmarter5thRuntime(
   config?: GameTemplate['smarter5th']
 ): InternalSmarter5thRuntime {
   const settings: Smarter5thSettings = {
+    pack: resolveSmarter5thPack(config?.settings?.pack),
     answerTimerSec:
       config?.settings?.answerTimerSec && config.settings.answerTimerSec >= 8
         ? Math.min(90, Math.round(config.settings.answerTimerSec))
@@ -203,12 +211,14 @@ function prepareCategoryVote(adapter: Smarter5thSessionAdapter) {
   if (!s) return;
   clearSmarter5thTimers(s);
 
+  const pack = resolveSmarter5thPack(s.settings.pack);
   const pool = getMergedQuestionPool(s);
   const rawFour = pickFourCategoryVoteQuestions(
     pool,
     s.currentGrade,
     s.usedQuestionIds,
-    s.usedSubCatsInCurrentGrade
+    s.usedSubCatsInCurrentGrade,
+    getQuestionsForSmarter5thPack(pack)
   );
 
   s.voteOptions = rawFour.map((q, idx) => {
@@ -795,6 +805,7 @@ export function buildSmarter5thPublicView(
   const viewerState = viewerPlayerId ? s.playerStates[viewerPlayerId] : undefined;
 
   return {
+    pack: resolveSmarter5thPack(s.settings.pack),
     settings: s.settings,
     currentGrade: s.currentGrade,
     questionNumberInGrade: s.questionNumberInGrade,

@@ -10,6 +10,15 @@ export function apiUrl(path: string): string {
   return base ? `${base}${normalizedPath}` : normalizedPath;
 }
 
+export function resolveAssetOrApiUrl(rawUrl?: string): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/')) {
+    return apiUrl(trimmed);
+  }
+  return trimmed;
+}
+
 export function getWebSocketUrl(): string {
   const base = getApiBaseUrl();
   if (base) {

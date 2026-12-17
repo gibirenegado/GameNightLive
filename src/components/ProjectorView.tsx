@@ -13,6 +13,7 @@ import { TheFloorArena } from './TheFloorArena';
 import { BingoArena } from './BingoArena';
 import { DealOrNoDealArena } from './DealOrNoDealArena';
 import { Smarter5thArena } from './Smarter5thArena';
+import { MafiaWerewolfArena } from './MafiaWerewolfArena';
 import { WinnersPodium } from './WinnersPodium';
 import { HowToPlayModal } from './HowToPlayModal';
 
@@ -93,7 +94,9 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
   useEffect(() => {
     if (!session || session.phase === 'game_over') {
       soundEngine.stopMusic();
-      soundEngine.stopSpeech();
+      if (!session || session.mode !== 'mafia_werewolf') {
+        soundEngine.stopSpeech();
+      }
     }
   }, [session?.phase, session]);
 
@@ -170,7 +173,9 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
               ? 'bg-[#120408] text-slate-100'
               : session.mode === 'smarter_5th_grader'
                 ? 'bg-[#072118] text-slate-100'
-                : 'bg-slate-950 text-slate-100';
+                : session.mode === 'mafia_werewolf'
+                  ? 'bg-[#060813] text-slate-100'
+                  : 'bg-slate-950 text-slate-100';
 
   return (
     <div className={`h-screen w-screen overflow-hidden flex flex-col transition-colors duration-300 ${projectorBgClass}`}>
@@ -245,6 +250,10 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
         {session.mode === 'smarter_5th_grader' &&
           session.phase.startsWith('smarter_') && (
             <Smarter5thArena session={session} isHost={false} isProjector />
+          )}
+        {session.mode === 'mafia_werewolf' &&
+          session.phase.startsWith('mafia_') && (
+            <MafiaWerewolfArena session={session} isHost={false} isProjector />
           )}
         {session.phase === 'game_over' && (
           <WinnersPodium session={session} isHost={false} isProjector />

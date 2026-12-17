@@ -1,13 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import confetti from 'canvas-confetti';
-import { Award, Check, DoorClosed, Trophy } from 'lucide-react';
+import { Award, Check, DoorClosed, Moon, RotateCcw, Trophy, Volume2 } from 'lucide-react';
 import type { LiveSessionState } from '../types';
 import { formatPeso, formatPoints } from '../utils/format';
+import { getMafiaRolePresentation } from '../utils/mafia';
+import { soundEngine } from '../utils/sound';
+import { MafiaRoleArtwork } from './MafiaRoleArtwork';
 
 interface WinnersPodiumProps {
   session: LiveSessionState;
   isHost: boolean;
   isProjector?: boolean;
+  onMafiaPlayAgain?: () => void;
   onCloseSession?: () => void;
   onBackToLibrary?: () => void;
 }
@@ -16,10 +20,12 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
   session,
   isHost,
   isProjector = false,
+  onMafiaPlayAgain,
   onCloseSession,
   onBackToLibrary,
 }) => {
   const [confirmClose, setConfirmClose] = useState(false);
+  const spokenMafiaGameOverRef = useRef(false);
 
   useEffect(() => {
     confetti({
@@ -28,6 +34,228 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
       origin: { y: 0.6 },
     });
   }, []);
+
+  const mafiaState = session.mode === 'mafia_werewolf' ? session.mafiaWerewolf : undefined;
+  useEffect(() => {
+    if (!mafiaState || !isHost || spokenMafiaGameOverRef.current) return;
+    if (mafiaState.settings.voiceModeratorEnabled && mafiaState.narration?.text) {
+      spokenMafiaGameOverRef.current = true;
+      soundEngine.speakMafiaNarration(mafiaState.narration.text, mafiaState.settings.theme);
+    }
+  }, [mafiaState, isHost]);
+
+  if (mafiaState) {
+    const theme = mafiaState.settings.theme;
+    const revealedList = mafiaState.players;
+    const winnerBorder =
+      mafiaState.winnerFaction === 'mafia'
+        ? 'border-rose-500/45 bg-rose-950/35'
+        : mafiaState.winnerFaction === 'jester'
+          ? 'border-purple-500/45 bg-purple-950/35'
+          : 'border-emerald-500/45 bg-emerald-950/35';
+
+    return (
+      <div
+        className={
+          isProjector
+            ? 'mx-auto max-w-6xl w-full h-full flex flex-col justify-between gap-3 py-1 min-h-0 overflow-hidden'
+            : 'mx-auto max-w-6xl space-y-6 py-4'
+        }
+      >
+        {/* Winner Header */}
+        <div className={`rounded-2xl border p-5 sm:p-6 text-center space-y-2 shrink-0 ${winnerBorder}`}>
+          <div className="mx-auto inline-flex h-12 w-12 items-center justify-center rounded-full bg-slate-950/70 text-amber-300">
+            <Moon className="h-6 w-6" />
+          </div>
+          <h2 className="font-display text-2xl sm:text-4xl font-extrabold text-white">
+            {mafiaState.winnerHeadline || 'Match Complete'}
+          </h2>
+          <p className="text-sm text-slate-200 max-w-2xl mx-auto">
+            {mafiaState.narration?.text || 'All secret identities are now revealed.'}
+          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            {isHost && onMafiaPlayAgain && (
+              <button
+                type="button"
+                onClick={onMafiaPlayAgain}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Play Again (Same Lobby)
+              </button>
+            )}
+            {isHost && mafiaState.narration?.text && (
+              <button
+                type="button"
+                onClick={() =>
+                  soundEngine.speakMafiaNarration(mafiaState.narration!.text, theme)
+                }
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 cursor-pointer"
+              >
+                <Volume2 className="h-4 w-4 text-amber-300" />
+                Replay Winner Narration
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* All Revealed Secret Roles */}
+        <div
+          className={`grid grid-cols-1 lg:grid-cols-12 gap-4 ${
+            isProjector ? 'flex-1 min-h-0 overflow-hidden' : ''
+          }`}
+        >
+          <div className="lg:col-span-8 rounded-xl border border-slate-800 bg-slate-900/90 p-4 flex flex-col min-h-0">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-800 shrink-0">
+              <h3 className="font-display text-sm font-bold text-white">
+                Secret Roles Revealed ({revealedList.length})
+              </h3>
+              <span className="text-xs text-slate-400">
+                {theme === 'werewolf' ? 'Werewolf Village' : 'Mafia Noir'}
+              </span>
+            </div>
+            <div
+              className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-3 ${
+                isProjector ? 'overflow-hidden content-start' : 'max-h-[380px] overflow-y-auto pr-1'
+              }`}
+            >
+              {(isProjector ? revealedList.slice(0, 12) : revealedList).map((entry) => {
+                const roleId = entry.revealedRole || 'townsperson';
+                const pres = getMafiaRolePresentation(roleId, theme);
+                const playerScore =
+                  session.players.find((p) => p.id === entry.playerId)?.score || 0;
+                return (
+                  <div
+                    key={entry.playerId}
+                    className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 ${
+                      entry.alive
+                        ? 'border-slate-700 bg-slate-950/90'
+                        : 'border-slate-800/70 bg-slate-950/45 opacity-80'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <MafiaRoleArtwork role={roleId} theme={theme} className="h-10 w-10 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-white truncate">
+                          {entry.playerName}
+                        </p>
+                        <p className="text-xs text-slate-300">
+                          {pres.name} · {entry.alive ? 'Survived' : 'Eliminated'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-mono-num text-xs font-bold text-amber-300 shrink-0">
+                      {formatPoints(playerScore)}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Night-by-Night Action Log */}
+          <div className="lg:col-span-4 rounded-xl border border-slate-800 bg-slate-900/90 p-4 flex flex-col min-h-0">
+            <h3 className="font-display text-sm font-bold text-white pb-3 border-b border-slate-800 shrink-0">
+              Chronicle ({(mafiaState.nightLog || []).length})
+            </h3>
+            <div
+              className={`space-y-2 pt-3 ${
+                isProjector ? 'overflow-hidden' : 'max-h-[380px] overflow-y-auto pr-1'
+              }`}
+            >
+              {!mafiaState.nightLog || mafiaState.nightLog.length === 0 ? (
+                <p className="text-xs text-slate-400">No round actions logged.</p>
+              ) : (
+                (isProjector ? mafiaState.nightLog.slice(-6) : mafiaState.nightLog).map(
+                  (item, idx) => (
+                    <div
+                      key={`${item.round}-${idx}`}
+                      className="rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-300 space-y-0.5"
+                    >
+                      <p className="font-mono-num font-bold text-amber-300">
+                        Round {item.round}
+                      </p>
+                      {item.mafiaTargetName && (
+                        <p>
+                          Target: {item.mafiaTargetName}
+                          {item.wasSaved ? ' (Saved!)' : ''}
+                        </p>
+                      )}
+                      {item.detectiveTargetName && (
+                        <p>
+                          Investigated: {item.detectiveTargetName} (
+                          {item.detectiveVerdict === 'mafia' ? 'Guilty' : 'Innocent'})
+                        </p>
+                      )}
+                      {item.dayEliminated && (
+                        <p className="text-rose-300">
+                          Day Vote: {item.dayEliminated.playerName} (
+                          {getMafiaRolePresentation(item.dayEliminated.role, theme).name})
+                        </p>
+                      )}
+                    </div>
+                  )
+                )
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Host Session Lifecycle Controls */}
+        {isHost && (
+          <div className="rounded-xl border border-slate-800 bg-slate-900/90 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 className="font-display text-base font-bold text-white">Session Lifecycle</h4>
+              <p className="text-xs text-slate-400">
+                Play again with everyone still in the room, or close the PIN to return to the library.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {onBackToLibrary && (
+                <button
+                  type="button"
+                  onClick={onBackToLibrary}
+                  className="flex items-center gap-2 rounded-lg border border-slate-700 px-4 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-800 transition-colors cursor-pointer"
+                >
+                  <Check className="h-4 w-4 text-emerald-400" />
+                  Keep Results &amp; Return to Library
+                </button>
+              )}
+              {onCloseSession && !confirmClose && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmClose(true)}
+                  className="flex items-center gap-2 rounded-lg bg-rose-600 px-4 py-2 text-sm font-bold text-white hover:bg-rose-500 transition-colors cursor-pointer"
+                >
+                  <DoorClosed className="h-4 w-4" />
+                  Fully Close Active Session
+                </button>
+              )}
+              {onCloseSession && confirmClose && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClose(false)}
+                    className="rounded-lg border border-slate-700 px-3 py-2 text-xs text-slate-300"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onCloseSession}
+                    className="rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-500"
+                  >
+                    Confirm Disconnect &amp; Clear PIN
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   const entries =
     session.mode === 'family_feud'

@@ -5,17 +5,33 @@ import {
   Copy,
   DoorClosed,
   HelpCircle,
+  Minus,
   Monitor,
+  Moon,
   Play,
   Plus,
+  RotateCcw,
   Trash2,
   Tv,
   UserMinus,
   Users,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
-import type { BingoPattern, BingoRoundConfig, LiveSessionState } from '../types';
+import type {
+  BingoPattern,
+  BingoRoundConfig,
+  LiveSessionState,
+  MafiaSettings,
+} from '../types';
 import { BINGO_PATTERNS, BINGO_VARIANTS } from '../utils/bingo';
 import { DOND_VARIANTS } from '../utils/dond';
+import {
+  DEFAULT_MAFIA_SETTINGS,
+  getEffectiveMafiaCount,
+  getMafiaFactionNames,
+  getRecommendedMafiaCount,
+} from '../utils/mafia';
 import { BingoPatternDiagram } from './BingoArena';
 
 interface LobbyPanelProps {
@@ -29,6 +45,7 @@ interface LobbyPanelProps {
   onAssignTeam?: (playerId: string, team: 'A' | 'B' | null) => void;
   onUpdateTeamNames?: (nameA: string, nameB: string) => void;
   onUpdateBingoConfig?: (rounds: BingoRoundConfig[], autoDrawSec?: number) => void;
+  onUpdateMafiaSettings?: (settings: Partial<MafiaSettings>) => void;
   onOpenProjector?: () => void;
   onOpenHowToPlay?: () => void;
   onCloseSession?: () => void;
@@ -45,6 +62,7 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
   onAssignTeam,
   onUpdateTeamNames,
   onUpdateBingoConfig,
+  onUpdateMafiaSettings,
   onOpenProjector,
   onOpenHowToPlay,
   onCloseSession,
@@ -58,6 +76,7 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
 
   const isTheFloor = session.mode === 'the_floor';
   const isBingo = session.mode === 'bingo';
+  const isMafia = session.mode === 'mafia_werewolf';
   const joinUrl = `${window.location.origin}/?pin=${session.pin}`;
   const projectorUrl = `${window.location.origin}/?mode=projector&pin=${session.pin}`;
 
@@ -90,6 +109,14 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
   };
 
   const floorNeedsMorePlayers = isTheFloor && session.players.length < 2;
+  const mafiaNeedsMorePlayers = isMafia && session.players.length < 3;
+  const mafiaSettings = session.mafiaWerewolf?.settings || DEFAULT_MAFIA_SETTINGS;
+  const mafiaNames = getMafiaFactionNames(mafiaSettings.theme);
+  const recommendedMafia = getRecommendedMafiaCount(Math.max(5, session.players.length));
+  const effectiveMafiaCount = getEffectiveMafiaCount(
+    Math.max(3, session.players.length),
+    mafiaSettings.mafiaCount
+  );
 
   const lobbyCardShell = isBingo
     ? 'border-sky-200 bg-white shadow-sm'
@@ -105,7 +132,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
               ? 'border-cyan-500/35 bg-[#0B1626]/95'
               : session.mode === 'smarter_5th_grader'
                 ? 'border-amber-500/45 bg-[#0F3D2E]/95'
-                : 'border-slate-800 bg-slate-900';
+                : session.mode === 'mafia_werewolf'
+                  ? 'border-rose-500/35 bg-[#120A16]/95'
+                  : 'border-slate-800 bg-slate-900';
 
   const modeBadgeColor = isBingo
     ? 'text-sky-700'
@@ -115,7 +144,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
         ? 'text-cyan-300'
         : session.mode === 'smarter_5th_grader'
           ? 'text-emerald-300'
-          : 'text-amber-400';
+          : session.mode === 'mafia_werewolf'
+            ? 'text-rose-300'
+            : 'text-amber-400';
 
   return (
     <div
@@ -159,7 +190,11 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                             } Live Room`
                           : session.mode === 'smarter_5th_grader'
                             ? 'Are You Smarter Than a 5th Grader? Live Room'
-                            : 'The Floor Live Room'}
+                            : session.mode === 'mafia_werewolf'
+                              ? mafiaSettings.theme === 'werewolf'
+                                ? 'Werewolf Live Room'
+                                : 'Mafia Live Room'
+                              : 'The Floor Live Room'}
               </p>
               <h2
                 className={`font-display text-2xl font-bold ${
@@ -336,12 +371,14 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
               {isHost && onStartGame && (
                 <button
                   type="button"
-                  disabled={floorNeedsMorePlayers}
+                  disabled={floorNeedsMorePlayers || mafiaNeedsMorePlayers}
                   onClick={onStartGame}
                   title={
                     floorNeedsMorePlayers
                       ? 'Add at least 2 player names before starting The Floor'
-                      : 'Start Live Show'
+                      : mafiaNeedsMorePlayers
+                        ? 'Need at least 3 players in lobby to start Mafia & Werewolf (5–20+ recommended)'
+                        : 'Start Live Show'
                   }
                   className={`flex items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-bold disabled:opacity-45 disabled:cursor-not-allowed transition-colors whitespace-nowrap cursor-pointer ${
                     isBingo
@@ -350,7 +387,11 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                   }`}
                 >
                   <Play className="h-4 w-4 fill-current" />
-                  {isTheFloor ? 'Start The Floor' : 'Start Live Show'}
+                  {isTheFloor
+                    ? 'Start The Floor'
+                    : isMafia
+                      ? 'Deal Secret Roles & Start'
+                      : 'Start Live Show'}
                 </button>
               )}
             </div>
@@ -574,6 +615,319 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
               </div>
             )}
 
+            {/* Mafia & Werewolf Host Role & Timer Config */}
+            {isMafia && (
+              <div className="rounded-xl border border-rose-500/30 bg-slate-950/90 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Moon className="h-4 w-4 text-rose-400" />
+                    <p className="text-xs font-bold uppercase tracking-wider text-rose-300">
+                      Role Deck &amp; Moderator Setup
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-slate-400">
+                    {session.players.length < 3
+                      ? `Need ${3 - session.players.length} more to start (5–20+ ideal)`
+                      : session.players.length < 5
+                        ? '5–20+ players ideal for full role balance'
+                        : `${session.players.length} seated · ${effectiveMafiaCount} ${
+                            effectiveMafiaCount === 1
+                              ? mafiaNames.evilSingular
+                              : mafiaNames.evilPlural
+                          }`}
+                  </p>
+                </div>
+
+                {isHost && !isProjector && onUpdateMafiaSettings ? (
+                  <div className="space-y-4">
+                    {/* Theme + Mafia Count */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                          Game Theme
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5">
+                          {(['mafia', 'werewolf'] as const).map((t) => (
+                            <button
+                              key={t}
+                              type="button"
+                              onClick={() => onUpdateMafiaSettings({ theme: t })}
+                              className={`rounded-lg border px-3 py-2 text-xs font-bold transition-colors cursor-pointer ${
+                                mafiaSettings.theme === t
+                                  ? 'border-rose-400 bg-rose-500/20 text-white'
+                                  : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
+                              }`}
+                            >
+                              {t === 'mafia' ? 'Mafia Noir' : 'Werewolf Village'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <label className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            {mafiaNames.evilPlural} Count
+                          </label>
+                          {mafiaSettings.mafiaCount !== null && (
+                            <button
+                              type="button"
+                              onClick={() => onUpdateMafiaSettings({ mafiaCount: null })}
+                              className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 hover:text-amber-200 cursor-pointer"
+                            >
+                              <RotateCcw className="h-3 w-3" />
+                              Auto ({recommendedMafia})
+                            </button>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateMafiaSettings({
+                                mafiaCount: Math.max(1, effectiveMafiaCount - 1),
+                              })
+                            }
+                            className="rounded border border-slate-700 p-1 text-slate-300 hover:bg-slate-800 cursor-pointer"
+                            aria-label="Decrease Mafia count"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <div className="flex-1 text-center font-mono-num text-sm font-bold text-white">
+                            {effectiveMafiaCount}{' '}
+                            <span className="text-[11px] font-normal text-slate-400">
+                              {mafiaSettings.mafiaCount === null ? '(Auto)' : '(Manual)'}
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateMafiaSettings({
+                                mafiaCount: Math.min(
+                                  Math.max(1, Math.floor(Math.max(5, session.players.length) / 2)),
+                                  effectiveMafiaCount + 1
+                                ),
+                              })
+                            }
+                            className="rounded border border-slate-700 p-1 text-slate-300 hover:bg-slate-800 cursor-pointer"
+                            aria-label="Increase Mafia count"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Special Roles Toggles */}
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Special Roles Included
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 space-y-2">
+                          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-white cursor-pointer">
+                            <span>{mafiaNames.doctorName} (Protector)</span>
+                            <input
+                              type="checkbox"
+                              checked={mafiaSettings.enableDoctor}
+                              onChange={(e) =>
+                                onUpdateMafiaSettings({ enableDoctor: e.target.checked })
+                              }
+                              className="h-4 w-4 accent-emerald-500 cursor-pointer"
+                            />
+                          </label>
+                          {mafiaSettings.enableDoctor && (
+                            <div className="flex flex-wrap gap-3 pt-1 border-t border-slate-800 text-[11px] text-slate-400">
+                              <label className="flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={mafiaSettings.doctorCanSelfHeal}
+                                  onChange={(e) =>
+                                    onUpdateMafiaSettings({
+                                      doctorCanSelfHeal: e.target.checked,
+                                    })
+                                  }
+                                  className="accent-emerald-500"
+                                />
+                                Self-Heal
+                              </label>
+                              <label className="flex items-center gap-1.5 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={mafiaSettings.doctorNoConsecutiveRepeat}
+                                  onChange={(e) =>
+                                    onUpdateMafiaSettings({
+                                      doctorNoConsecutiveRepeat: e.target.checked,
+                                    })
+                                  }
+                                  className="accent-emerald-500"
+                                />
+                                No 2x Repeat
+                              </label>
+                            </div>
+                          )}
+                        </div>
+
+                        <label className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-white cursor-pointer">
+                          <span>{mafiaNames.detectiveName} (Investigator)</span>
+                          <input
+                            type="checkbox"
+                            checked={mafiaSettings.enableDetective}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({ enableDetective: e.target.checked })
+                            }
+                            className="h-4 w-4 accent-sky-500 cursor-pointer"
+                          />
+                        </label>
+
+                        <div className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 space-y-2">
+                          <label className="flex items-center justify-between gap-2 text-xs font-semibold text-white cursor-pointer">
+                            <span>{mafiaNames.vigilanteName} (1x Shot)</span>
+                            <input
+                              type="checkbox"
+                              checked={mafiaSettings.enableVigilante}
+                              onChange={(e) =>
+                                onUpdateMafiaSettings({ enableVigilante: e.target.checked })
+                              }
+                              className="h-4 w-4 accent-amber-500 cursor-pointer"
+                            />
+                          </label>
+                          {mafiaSettings.enableVigilante && (
+                            <div className="flex gap-1.5 pt-1 border-t border-slate-800">
+                              {(['night_shot', 'on_death'] as const).map((modeOpt) => (
+                                <button
+                                  key={modeOpt}
+                                  type="button"
+                                  onClick={() =>
+                                    onUpdateMafiaSettings({ vigilanteMode: modeOpt })
+                                  }
+                                  className={`flex-1 rounded px-2 py-1 text-[11px] font-semibold cursor-pointer ${
+                                    mafiaSettings.vigilanteMode === modeOpt
+                                      ? 'bg-amber-400/20 text-amber-200 border border-amber-400/50'
+                                      : 'bg-slate-950 text-slate-400 border border-slate-800'
+                                  }`}
+                                >
+                                  {modeOpt === 'night_shot' ? 'Night Shot' : 'On Death'}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+
+                        <label className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5 flex items-center justify-between gap-2 text-xs font-semibold text-white cursor-pointer">
+                          <span>{mafiaNames.jesterName} (Neutral Bait)</span>
+                          <input
+                            type="checkbox"
+                            checked={mafiaSettings.enableJester}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({ enableJester: e.target.checked })
+                            }
+                            className="h-4 w-4 accent-purple-500 cursor-pointer"
+                          />
+                        </label>
+                      </div>
+                    </div>
+
+                    {/* Timers & Voice Moderator */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                      <label className="space-y-1 text-[11px] text-slate-400">
+                        <span>Day Discuss</span>
+                        <select
+                          value={mafiaSettings.discussionTimerSec}
+                          onChange={(e) =>
+                            onUpdateMafiaSettings({
+                              discussionTimerSec: Number(e.target.value),
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <option value={60}>1 min</option>
+                          <option value={120}>2 min</option>
+                          <option value={180}>3 min</option>
+                          <option value={240}>4 min</option>
+                          <option value={300}>5 min</option>
+                        </select>
+                      </label>
+
+                      <label className="space-y-1 text-[11px] text-slate-400">
+                        <span>Night Timeout</span>
+                        <select
+                          value={mafiaSettings.nightActionTimeoutSec}
+                          onChange={(e) =>
+                            onUpdateMafiaSettings({
+                              nightActionTimeoutSec: Number(e.target.value),
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <option value={15}>15s</option>
+                          <option value={20}>20s</option>
+                          <option value={25}>25s</option>
+                          <option value={30}>30s</option>
+                          <option value={45}>45s</option>
+                        </select>
+                      </label>
+
+                      <label className="space-y-1 text-[11px] text-slate-400">
+                        <span>Vote Tie Rule</span>
+                        <select
+                          value={mafiaSettings.tieRule}
+                          onChange={(e) =>
+                            onUpdateMafiaSettings({
+                              tieRule:
+                                e.target.value === 'no_elimination'
+                                  ? 'no_elimination'
+                                  : 'runoff',
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                        >
+                          <option value="runoff">30s Runoff</option>
+                          <option value="no_elimination">No Elimination</option>
+                        </select>
+                      </label>
+
+                      <div className="space-y-1 text-[11px] text-slate-400">
+                        <span>AI Voice</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onUpdateMafiaSettings({
+                              voiceModeratorEnabled: !mafiaSettings.voiceModeratorEnabled,
+                            })
+                          }
+                          className={`w-full flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
+                            mafiaSettings.voiceModeratorEnabled
+                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                              : 'border-slate-700 bg-slate-900 text-slate-400'
+                          }`}
+                        >
+                          {mafiaSettings.voiceModeratorEnabled ? (
+                            <Volume2 className="h-3.5 w-3.5" />
+                          ) : (
+                            <VolumeX className="h-3.5 w-3.5" />
+                          )}
+                          {mafiaSettings.voiceModeratorEnabled ? 'On' : 'Muted'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {mafiaSettings.theme === 'werewolf' ? 'Werewolf Village' : 'Mafia Noir'} Edition ·{' '}
+                    {effectiveMafiaCount}{' '}
+                    {effectiveMafiaCount === 1 ? mafiaNames.evilSingular : mafiaNames.evilPlural}
+                    {mafiaSettings.enableDoctor ? ` · ${mafiaNames.doctorName}` : ''}
+                    {mafiaSettings.enableDetective ? ` · ${mafiaNames.detectiveName}` : ''}
+                    {mafiaSettings.enableVigilante ? ` · ${mafiaNames.vigilanteName}` : ''}
+                    {mafiaSettings.enableJester ? ` · ${mafiaNames.jesterName}` : ''} ·{' '}
+                    {Math.round(mafiaSettings.discussionTimerSec / 60)}m Day /{' '}
+                    {mafiaSettings.nightActionTimeoutSec}s Night
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Player List */}
             {session.players.length === 0 ? (
               <div
@@ -664,9 +1018,13 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                               ? player.connected
                                 ? 'Seated · 1 Cheat Ready'
                                 : 'Reconnecting'
-                              : player.connected
-                                ? 'Ready on buzzer'
-                                : 'Reconnecting'}
+                              : session.mode === 'mafia_werewolf'
+                                ? player.connected
+                                  ? 'Ready · Role Hidden'
+                                  : 'Reconnecting'
+                                : player.connected
+                                  ? 'Ready on buzzer'
+                                  : 'Reconnecting'}
                       </p>
                     </div>
 

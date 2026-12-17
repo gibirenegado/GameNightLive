@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, Plus, Trash2, X } from 'lucide-react';
+import { ChevronDown, ChevronRight, Image as ImageIcon, Lock, Plus, Trash2, Upload, X } from 'lucide-react';
 import type {
   BingoPattern,
   BingoVariant,
@@ -13,14 +13,18 @@ import type {
   GameTemplate,
   JeopardyCategory,
   JeopardyQuestionType,
+  MafiaSettings,
+  MafiaTheme,
   MillionaireQuestion,
   Smarter5thCustomQuestion,
+  Smarter5thPack,
 } from '../types';
+import { DEFAULT_MAFIA_SETTINGS, getMafiaFactionNames } from '../utils/mafia';
 import { FLOOR_CATEGORY_TYPES, FLOOR_PRESET_CATEGORIES } from '../data/floorPresets';
+import { FLOOR_FLAG_CATALOG, FLOOR_PICTURE_CATALOG } from './floorPictures';
 import {
-  SMARTER_5TH_QUESTIONS,
-  SMARTER_5TH_SUBCATEGORY_TO_GROUP,
-  type Smarter5thSubCategory,
+  getSubCategoryMapForPack,
+  SMARTER_5TH_PACK_META,
 } from '../data/smarterThan5thGraderQuestions';
 import { BINGO_PATTERNS, BINGO_VARIANTS } from '../utils/bingo';
 import {
@@ -31,6 +35,8 @@ import {
 } from '../utils/dond';
 import { BingoPatternDiagram } from './BingoArena';
 import { createId, formatPeso } from '../utils/format';
+import { resolveAssetOrApiUrl } from '../utils/api';
+import { readAndResizeFloorImageFile } from '../utils/imageUpload';
 
 interface GameEditorModalProps {
   open: boolean;
@@ -168,10 +174,17 @@ function defaultDealOrNoDealDraft(): NonNullable<GameTemplate['dealOrNoDeal']> {
 function defaultSmarter5thDraft(): NonNullable<GameTemplate['smarter5th']> {
   return {
     settings: {
+      pack: 'classroom',
       answerTimerSec: 20,
       finalTimerSec: 25,
     },
     customQuestions: [],
+  };
+}
+
+function defaultMafiaDraft(): NonNullable<GameTemplate['mafiaWerewolf']> {
+  return {
+    settings: { ...DEFAULT_MAFIA_SETTINGS },
   };
 }
 
@@ -225,7 +238,13 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
       ? JSON.parse(JSON.stringify(initialGame.smarter5th))
       : defaultSmarter5thDraft()
   );
+  const [mafiaWerewolf, setMafiaWerewolf] = useState<NonNullable<GameTemplate['mafiaWerewolf']>>(
+    initialGame?.mafiaWerewolf
+      ? JSON.parse(JSON.stringify(initialGame.mafiaWerewolf))
+      : defaultMafiaDraft()
+  );
   const [presetToImport, setPresetToImport] = useState<string>(FLOOR_PRESET_CATEGORIES[0].id);
+  const [expandedFloorCatIds, setExpandedFloorCatIds] = useState<Record<string, boolean>>({});
 
   const [activeTab, setActiveTab] = useState<'content' | 'settings'>('content');
   const [saving, setSaving] = useState(false);
@@ -255,10 +274,25 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
           jeopardy: mode === 'jeopardy' ? jeopardy : undefined,
           familyFeud: mode === 'family_feud' ? familyFeud : undefined,
           millionaire: mode === 'millionaire' ? millionaire : undefined,
-          theFloor: mode === 'the_floor' ? theFloor : undefined,
+          theFloor:
+            mode === 'the_floor'
+              ? {
+                  ...theFloor,
+                  categories: theFloor.categories.map((cat) => ({
+                    ...cat,
+                    items: cat.items.map((it) => ({
+                      ...it,
+                      prompt:
+                        (it.prompt || '').trim() ||
+                        (it.imageUrl || it.visualCode ? 'Picture prompt' : 'Picture'),
+                    })),
+                  })),
+                }
+              : undefined,
           bingo: mode === 'bingo' ? bingo : undefined,
           dealOrNoDeal: mode === 'deal_or_no_deal' ? dealOrNoDeal : undefined,
           smarter5th: mode === 'smarter_5th_grader' ? smarter5th : undefined,
+          mafiaWerewolf: mode === 'mafia_werewolf' ? mafiaWerewolf : undefined,
           lockPin: lockPin.trim() || undefined,
           removeLockPin,
           authPin,
@@ -380,10 +414,12 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                         ? 'Deal or No Deal Show'
                         : mode === 'smarter_5th_grader'
                           ? 'Are You Smarter Than a 5th Grader? Show'
-                          : 'The Floor Duel Grid'}
+                          : mode === 'mafia_werewolf'
+                            ? 'Mafia & Werewolf Show'
+                            : 'The Floor Duel Grid'}
             </h2>
             <p className="text-xs text-slate-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
                 ? 'All scores displayed in Points (pts)'
                 : 'All values displayed in Philippine Peso (₱)'}
             </p>
@@ -411,7 +447,9 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           ? 'Sub-Mode & 26 Cases (₱)'
                           : mode === 'smarter_5th_grader'
                             ? `Custom Questions (${smarter5th.customQuestions?.length || 0})`
-                            : `Categories (${theFloor.categories.length})`}
+                            : mode === 'mafia_werewolf'
+                              ? 'Theme & Role Deck'
+                              : `Categories (${theFloor.categories.length})`}
               </button>
               <button
                 type="button"
@@ -1086,7 +1124,45 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                     </label>
                   </div>
                 ) : mode === 'smarter_5th_grader' ? (
-                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-4">
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-5">
+                    <div>
+                      <h3 className="font-display text-base font-bold text-white mb-2">
+                        Challenge Question Pack &amp; Difficulty Curve
+                      </h3>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        {(['classroom', 'agriculture', 'philippines'] as Smarter5thPack[]).map(
+                          (packId) => {
+                            const pm = SMARTER_5TH_PACK_META[packId];
+                            const selected = (smarter5th.settings.pack || 'classroom') === packId;
+                            return (
+                              <button
+                                key={packId}
+                                type="button"
+                                onClick={() =>
+                                  setSmarter5th((p) => ({
+                                    ...p,
+                                    settings: { ...p.settings, pack: packId },
+                                  }))
+                                }
+                                className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                                  selected
+                                    ? 'border-emerald-400 bg-emerald-500/15'
+                                    : 'border-slate-800 bg-slate-900/70 hover:border-slate-700'
+                                }`}
+                              >
+                                <p className="font-display text-sm font-bold text-white">
+                                  {pm.title}
+                                </p>
+                                <p className="text-xs font-medium text-emerald-300 mt-0.5">
+                                  {pm.questionCount} Qs · {pm.categoryCount} Categories
+                                </p>
+                              </button>
+                            );
+                          }
+                        )}
+                      </div>
+                    </div>
+
                     <h3 className="font-display text-base font-bold text-white">
                       Classroom Timers &amp; Sudden Death Rules
                     </h3>
@@ -1132,6 +1208,133 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           }
                           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
                         />
+                      </div>
+                    </div>
+                  </div>
+                ) : mode === 'mafia_werewolf' ? (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-5">
+                    <h3 className="font-display text-base font-bold text-white">
+                      Phase Timers, Tie-Breaker &amp; AI Voice Moderator
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Day Discussion (sec · 60–300)
+                        </label>
+                        <input
+                          type="number"
+                          min={60}
+                          max={300}
+                          step={30}
+                          value={mafiaWerewolf.settings.discussionTimerSec}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                discussionTimerSec: Math.max(
+                                  60,
+                                  Math.min(300, Number(e.target.value) || 180)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-rose-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Night Action Timeout (sec · 15–45)
+                        </label>
+                        <input
+                          type="number"
+                          min={15}
+                          max={45}
+                          step={5}
+                          value={mafiaWerewolf.settings.nightActionTimeoutSec}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                nightActionTimeoutSec: Math.max(
+                                  15,
+                                  Math.min(45, Number(e.target.value) || 25)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Day Ballot Timer (sec · 30–90)
+                        </label>
+                        <input
+                          type="number"
+                          min={30}
+                          max={90}
+                          step={15}
+                          value={mafiaWerewolf.settings.votingTimerSec}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                votingTimerSec: Math.max(
+                                  30,
+                                  Math.min(90, Number(e.target.value) || 45)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Tied Ballot Resolution Rule
+                        </label>
+                        <select
+                          value={mafiaWerewolf.settings.tieRule}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                tieRule: e.target.value as MafiaSettings['tieRule'],
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        >
+                          <option value="runoff">Runoff Vote Between Tied Players</option>
+                          <option value="no_elimination">No Elimination (Town Spares All)</option>
+                        </select>
+                      </div>
+
+                      <div className="flex items-end pb-2">
+                        <label className="flex items-center gap-3 text-sm text-slate-200 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={mafiaWerewolf.settings.voiceModeratorEnabled}
+                            onChange={(e) =>
+                              setMafiaWerewolf((p) => ({
+                                ...p,
+                                settings: {
+                                  ...p.settings,
+                                  voiceModeratorEnabled: e.target.checked,
+                                },
+                              }))
+                            }
+                            className="h-4 w-4 accent-rose-500"
+                          />
+                          Enable AI Voice Moderator Narration (Host &amp; Projector)
+                        </label>
                       </div>
                     </div>
                   </div>
@@ -1955,7 +2158,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                   </div>
                 </div>
               </div>
-            ) : (
+            ) : mode === 'the_floor' ? (
               <div className="space-y-5">
                 {/* The Floor Add / Import Category Toolbar */}
                 <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -2000,17 +2203,19 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        const newId = createId('flcat');
                         const blankCat: FloorCategory = {
-                          id: createId('flcat'),
-                          title: `Custom Category ${theFloor.categories.length + 1}`,
+                          id: newId,
+                          title: `Custom Picture Category ${theFloor.categories.length + 1}`,
                           categoryType: 'custom',
                           items: [
                             {
                               id: createId('flit'),
-                              promptType: 'visual_card',
-                              prompt: 'Visual prompt or clue...',
+                              promptType: 'image',
+                              imageUrl: '',
+                              prompt: 'Picture prompt',
                               hint: '',
-                              answer: 'Answer',
+                              answer: '',
                             },
                           ],
                         };
@@ -2018,6 +2223,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           ...prev,
                           categories: [...prev.categories, blankCat],
                         }));
+                        setExpandedFloorCatIds((prev) => ({ ...prev, [newId]: true }));
                       }}
                       className="flex items-center gap-1 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-slate-800 transition-colors"
                     >
@@ -2027,12 +2233,32 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                   </div>
                 </div>
 
-                {theFloor.categories.map((cat, catIdx) => (
+                {theFloor.categories.map((cat, catIdx) => {
+                  const isExpanded = Boolean(expandedFloorCatIds[cat.id]);
+                  return (
                   <div
                     key={cat.id}
                     className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center gap-3">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setExpandedFloorCatIds((prev) => ({
+                            ...prev,
+                            [cat.id]: !prev[cat.id],
+                          }))
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-bold text-slate-200 hover:border-cyan-400 cursor-pointer shrink-0"
+                        title={isExpanded ? 'Collapse items' : 'Expand items'}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-3.5 w-3.5 text-cyan-400" />
+                        ) : (
+                          <ChevronRight className="h-3.5 w-3.5 text-cyan-400" />
+                        )}
+                        <span className="font-mono tabular-nums">{cat.items.length}</span>
+                      </button>
                       <input
                         type="text"
                         value={cat.title}
@@ -2079,107 +2305,210 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       )}
                     </div>
 
+                    {isExpanded && (
                     <div className="space-y-2">
-                      {cat.items.map((item, itemIdx) => (
-                        <div
-                          key={item.id}
-                          className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 p-2.5 items-center"
-                        >
-                          <select
-                            value={item.promptType}
-                            onChange={(e) => {
-                              const next = [...theFloor.categories];
-                              const items = [...next[catIdx].items];
-                              items[itemIdx] = {
-                                ...items[itemIdx],
-                                promptType: e.target.value as FloorPromptType,
-                              };
-                              next[catIdx] = { ...next[catIdx], items };
-                              setTheFloor((p) => ({ ...p, categories: next }));
-                            }}
-                            className="md:col-span-2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-200"
+                      {cat.items.map((item, itemIdx) => {
+                        const effectiveType: FloorPromptType =
+                          item.promptType === 'flag'
+                            ? 'flag'
+                            : item.promptType === 'visual_card' && !item.imageUrl
+                              ? 'visual_card'
+                              : 'image';
+                        return (
+                          <div
+                            key={item.id}
+                            className="grid grid-cols-1 md:grid-cols-12 gap-2 rounded-lg border border-slate-800/80 bg-slate-900/70 p-2.5 items-center"
                           >
-                            <option value="visual_card">Visual Card</option>
-                            <option value="clue">Clue</option>
-                            <option value="flag">Flag (ISO)</option>
-                            <option value="image">Image URL</option>
-                          </select>
-                          {item.promptType === 'flag' || item.promptType === 'image' ? (
-                            <input
-                              type="text"
-                              value={item.promptType === 'flag' ? item.visualCode || '' : item.imageUrl || ''}
+                            <select
+                              value={effectiveType}
                               onChange={(e) => {
+                                const nextType = e.target.value as FloorPromptType;
                                 const next = [...theFloor.categories];
                                 const items = [...next[catIdx].items];
-                                items[itemIdx] =
-                                  item.promptType === 'flag'
-                                    ? { ...items[itemIdx], visualCode: e.target.value.toUpperCase() }
-                                    : { ...items[itemIdx], imageUrl: e.target.value };
+                                const fallbackPic =
+                                  FLOOR_PICTURE_CATALOG.find((p) => p.categoryType === cat.categoryType) ||
+                                  FLOOR_PICTURE_CATALOG[0];
+                                items[itemIdx] = {
+                                  ...items[itemIdx],
+                                  promptType: nextType,
+                                  visualCode:
+                                    nextType === 'flag'
+                                      ? items[itemIdx].visualCode?.length === 2
+                                        ? items[itemIdx].visualCode
+                                        : 'PH'
+                                      : nextType === 'visual_card'
+                                        ? items[itemIdx].visualCode || fallbackPic.code
+                                        : items[itemIdx].visualCode,
+                                };
                                 next[catIdx] = { ...next[catIdx], items };
                                 setTheFloor((p) => ({ ...p, categories: next }));
                               }}
-                              placeholder={item.promptType === 'flag' ? 'ISO e.g. JP' : 'https://...'}
-                              className="md:col-span-2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-sky-300"
-                            />
-                          ) : (
+                              className="md:col-span-3 rounded border border-slate-700 bg-slate-950 px-2 py-1.5 text-xs text-slate-200"
+                            >
+                              <option value="image">Upload / URL Picture</option>
+                              <option value="visual_card">Built-In Picture</option>
+                              <option value="flag">Country Flag</option>
+                            </select>
+
+                            {effectiveType === 'flag' ? (
+                              <select
+                                value={(item.visualCode || 'PH').toUpperCase()}
+                                onChange={(e) => {
+                                  const next = [...theFloor.categories];
+                                  const items = [...next[catIdx].items];
+                                  const chosen = FLOOR_FLAG_CATALOG.find(
+                                    (f) => f.code === e.target.value
+                                  );
+                                  items[itemIdx] = {
+                                    ...items[itemIdx],
+                                    visualCode: e.target.value,
+                                    prompt: 'Country flag picture',
+                                    answer: items[itemIdx].answer.trim()
+                                      ? items[itemIdx].answer
+                                      : chosen?.label || '',
+                                  };
+                                  next[catIdx] = { ...next[catIdx], items };
+                                  setTheFloor((p) => ({ ...p, categories: next }));
+                                }}
+                                className="md:col-span-5 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-sky-300"
+                              >
+                                {FLOOR_FLAG_CATALOG.map((f) => (
+                                  <option key={f.code} value={f.code}>
+                                    {f.code} — {f.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : effectiveType === 'visual_card' ? (
+                              <select
+                                value={item.visualCode || FLOOR_PICTURE_CATALOG[0].code}
+                                onChange={(e) => {
+                                  const next = [...theFloor.categories];
+                                  const items = [...next[catIdx].items];
+                                  const chosen = FLOOR_PICTURE_CATALOG.find(
+                                    (p) => p.code === e.target.value
+                                  );
+                                  items[itemIdx] = {
+                                    ...items[itemIdx],
+                                    visualCode: e.target.value,
+                                    prompt: 'Picture prompt',
+                                    answer: items[itemIdx].answer.trim()
+                                      ? items[itemIdx].answer
+                                      : chosen?.label || '',
+                                  };
+                                  next[catIdx] = { ...next[catIdx], items };
+                                  setTheFloor((p) => ({ ...p, categories: next }));
+                                }}
+                                className="md:col-span-5 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-cyan-300"
+                              >
+                                {FLOOR_PICTURE_CATALOG.map((pic) => (
+                                  <option key={pic.code} value={pic.code}>
+                                    {pic.label} ({pic.categoryType})
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <div className="md:col-span-5 flex items-center gap-2">
+                                <div className="w-10 h-7 rounded border border-slate-700 bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {item.imageUrl ? (
+                                    <img
+                                      src={resolveAssetOrApiUrl(item.imageUrl)}
+                                      alt="Preview"
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                                  )}
+                                </div>
+                                <label className="inline-flex items-center gap-1 rounded border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 py-1 text-[11px] font-bold text-cyan-300 cursor-pointer shrink-0">
+                                  <Upload className="w-3 h-3" />
+                                  Upload
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (!file) return;
+                                      try {
+                                        const dataUrl = await readAndResizeFloorImageFile(file);
+                                        const next = [...theFloor.categories];
+                                        const items = [...next[catIdx].items];
+                                        items[itemIdx] = {
+                                          ...items[itemIdx],
+                                          promptType: 'image',
+                                          imageUrl: dataUrl,
+                                          prompt: 'Picture prompt',
+                                        };
+                                        next[catIdx] = { ...next[catIdx], items };
+                                        setTheFloor((p) => ({ ...p, categories: next }));
+                                      } catch (err) {
+                                        setError(
+                                          err instanceof Error ? err.message : 'Image upload failed'
+                                        );
+                                      }
+                                    }}
+                                  />
+                                </label>
+                                <input
+                                  type="text"
+                                  value={
+                                    item.imageUrl?.startsWith('data:')
+                                      ? '[Uploaded Picture]'
+                                      : item.imageUrl || ''
+                                  }
+                                  onChange={(e) => {
+                                    const next = [...theFloor.categories];
+                                    const items = [...next[catIdx].items];
+                                    items[itemIdx] = {
+                                      ...items[itemIdx],
+                                      promptType: 'image',
+                                      imageUrl: e.target.value,
+                                      prompt: 'Picture prompt',
+                                    };
+                                    next[catIdx] = { ...next[catIdx], items };
+                                    setTheFloor((p) => ({ ...p, categories: next }));
+                                  }}
+                                  placeholder="or paste image URL (https://...)"
+                                  className="flex-1 min-w-0 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-sky-300"
+                                />
+                              </div>
+                            )}
+
                             <input
                               type="text"
-                              value={item.hint || ''}
+                              value={item.answer}
                               onChange={(e) => {
                                 const next = [...theFloor.categories];
                                 const items = [...next[catIdx].items];
-                                items[itemIdx] = { ...items[itemIdx], hint: e.target.value };
+                                items[itemIdx] = { ...items[itemIdx], answer: e.target.value };
                                 next[catIdx] = { ...next[catIdx], items };
                                 setTheFloor((p) => ({ ...p, categories: next }));
                               }}
-                              placeholder="Hint (optional)"
-                              className="md:col-span-2 rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-slate-300"
+                              placeholder="Answer (what player says)"
+                              className="md:col-span-3 rounded border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-emerald-300"
                             />
-                          )}
-                          <input
-                            type="text"
-                            value={item.prompt}
-                            onChange={(e) => {
-                              const next = [...theFloor.categories];
-                              const items = [...next[catIdx].items];
-                              items[itemIdx] = { ...items[itemIdx], prompt: e.target.value };
-                              next[catIdx] = { ...next[catIdx], items };
-                              setTheFloor((p) => ({ ...p, categories: next }));
-                            }}
-                            placeholder="Visual prompt or clue"
-                            className="md:col-span-4 rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white"
-                          />
-                          <input
-                            type="text"
-                            value={item.answer}
-                            onChange={(e) => {
-                              const next = [...theFloor.categories];
-                              const items = [...next[catIdx].items];
-                              items[itemIdx] = { ...items[itemIdx], answer: e.target.value };
-                              next[catIdx] = { ...next[catIdx], items };
-                              setTheFloor((p) => ({ ...p, categories: next }));
-                            }}
-                            placeholder="Answer"
-                            className="md:col-span-3 rounded border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-emerald-300"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (cat.items.length <= 1) return;
-                              const next = [...theFloor.categories];
-                              next[catIdx] = {
-                                ...next[catIdx],
-                                items: next[catIdx].items.filter((_, idx) => idx !== itemIdx),
-                              };
-                              setTheFloor((p) => ({ ...p, categories: next }));
-                            }}
-                            className="md:col-span-1 p-1 text-slate-500 hover:text-rose-400 flex justify-center"
-                          >
-                            <X className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-                      ))}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (cat.items.length <= 1) return;
+                                const next = [...theFloor.categories];
+                                next[catIdx] = {
+                                  ...next[catIdx],
+                                  items: next[catIdx].items.filter((_, idx) => idx !== itemIdx),
+                                };
+                                setTheFloor((p) => ({ ...p, categories: next }));
+                              }}
+                              className="md:col-span-1 p-1 text-slate-500 hover:text-rose-400 flex justify-center"
+                              title="Remove picture"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
                     </div>
+                    )}
 
                     <button
                       type="button"
@@ -2187,7 +2516,10 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                         const next = [...theFloor.categories];
                         const defaultPrompt =
                           FLOOR_CATEGORY_TYPES.find((t) => t.type === cat.categoryType)
-                            ?.defaultPromptType || 'visual_card';
+                            ?.defaultPromptType || 'image';
+                        const fallbackPic =
+                          FLOOR_PICTURE_CATALOG.find((p) => p.categoryType === cat.categoryType) ||
+                          FLOOR_PICTURE_CATALOG[0];
                         next[catIdx] = {
                           ...next[catIdx],
                           items: [
@@ -2195,43 +2527,92 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                             {
                               id: createId('flit'),
                               promptType: defaultPrompt,
-                              prompt: '',
+                              visualCode:
+                                defaultPrompt === 'flag'
+                                  ? 'PH'
+                                  : defaultPrompt === 'visual_card'
+                                    ? fallbackPic.code
+                                    : undefined,
+                              imageUrl: '',
+                              prompt: 'Picture prompt',
                               hint: '',
                               answer: '',
                             },
                           ],
                         };
                         setTheFloor((p) => ({ ...p, categories: next }));
+                        setExpandedFloorCatIds((prev) => ({ ...prev, [cat.id]: true }));
                       }}
                       className="text-xs font-semibold text-cyan-300 hover:underline"
                     >
-                      + Add Duel Prompt ({cat.items.length} items)
+                      + Add Picture Item ({cat.items.length} items)
                     </button>
                   </div>
-                ))}
+                  );
+                })}
               </div>
-            )}
-            {activeTab === 'content' && mode === 'smarter_5th_grader' && (
+            ) : null}
+            {activeTab === 'content' && mode === 'smarter_5th_grader' && (() => {
+              const activePack: Smarter5thPack =
+                smarter5th.settings.pack === 'agriculture' ||
+                smarter5th.settings.pack === 'philippines'
+                  ? smarter5th.settings.pack
+                  : 'classroom';
+              const packMeta = SMARTER_5TH_PACK_META[activePack];
+              const subCatMap = getSubCategoryMapForPack(activePack);
+              const subCatKeys = Object.keys(subCatMap);
+              return (
               <div className="space-y-5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(['classroom', 'agriculture', 'philippines'] as Smarter5thPack[]).map(
+                    (packId) => {
+                      const pm = SMARTER_5TH_PACK_META[packId];
+                      const selected = activePack === packId;
+                      return (
+                        <button
+                          key={packId}
+                          type="button"
+                          onClick={() =>
+                            setSmarter5th((p) => ({
+                              ...p,
+                              settings: { ...p.settings, pack: packId },
+                            }))
+                          }
+                          className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+                            selected
+                              ? 'border-emerald-400 bg-emerald-500/15'
+                              : 'border-slate-800 bg-slate-950 hover:border-slate-700'
+                          }`}
+                        >
+                          <p className="font-display text-sm font-bold text-white">{pm.title}</p>
+                          <p className="text-xs text-emerald-300 mt-0.5">
+                            {pm.questionCount} Questions · {pm.categoryCount} Categories
+                          </p>
+                        </button>
+                      );
+                    }
+                  )}
+                </div>
+
                 <div className="rounded-xl border border-emerald-500/30 bg-[#0F3D2E]/50 p-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h3 className="font-display text-base font-bold text-white">
-                      Built-In {SMARTER_5TH_QUESTIONS.length}-Question Elementary Bank + Custom Questions
+                      {packMeta.title} · {packMeta.questionCount} Questions ({packMeta.categoryCount} Categories)
                     </h3>
                     <p className="text-xs text-emerald-100/80">
-                      Each round advances grade by grade (Grades 1–5, 2 questions each + 6th Grade Final) with 4 random categories per question drawn from {SMARTER_5TH_QUESTIONS.length} curriculum questions for players to vote on. Add optional custom questions below to prioritize your own prompts!
+                      Each round advances grade by grade (1st Very Easy → 2nd Easy → 3rd Average → 4th Hard → 5th Very Hard → 6th Extreme) with 4 random categories per question to vote on. Add optional custom questions below to prioritize your own prompts!
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => {
-                      const subCat: Smarter5thSubCategory = 'Math';
+                      const subCat = subCatKeys[0] || 'General';
                       const nextCustom: Smarter5thCustomQuestion = {
                         id: createId('smq'),
                         grade: 1,
-                        subjectGroup: SMARTER_5TH_SUBCATEGORY_TO_GROUP[subCat],
+                        subjectGroup: subCatMap[subCat] || 'General',
                         subCategory: subCat,
-                        question: 'New custom classroom question...',
+                        question: `New custom ${packMeta.shortLabel.toLowerCase()} question...`,
                         options: ['Correct Answer', 'Choice B', 'Choice C', 'Choice D'],
                         correctAnswer: 'Correct Answer',
                       };
@@ -2249,7 +2630,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
 
                 {(smarter5th.customQuestions || []).length === 0 ? (
                   <div className="rounded-xl border border-slate-800 bg-slate-950 p-8 text-center text-sm text-slate-400">
-                    No custom questions added — the match will use the built-in {SMARTER_5TH_QUESTIONS.length}-question curriculum pool automatically.
+                    No custom questions added — the match will use the built-in {packMeta.questionCount}-question {packMeta.title} pool automatically.
                   </div>
                 ) : (
                   <div className="space-y-3">
@@ -2261,6 +2642,9 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           return { ...p, customQuestions: list };
                         });
                       };
+                      const optionsForSelect = subCatKeys.includes(cq.subCategory)
+                        ? subCatKeys
+                        : [cq.subCategory, ...subCatKeys];
                       return (
                         <div
                           key={cq.id}
@@ -2278,7 +2662,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                             >
                               {[1, 2, 3, 4, 5, 6].map((g) => (
                                 <option key={g} value={g}>
-                                  Grade {g} {g === 6 ? '(Final)' : ''}
+                                  Grade {g} {g === 6 ? '(Final Extreme)' : ''}
                                 </option>
                               ))}
                             </select>
@@ -2286,21 +2670,19 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                             <select
                               value={cq.subCategory}
                               onChange={(e) => {
-                                const sc = e.target.value as Smarter5thSubCategory;
+                                const sc = e.target.value;
                                 updateCq({
                                   subCategory: sc,
-                                  subjectGroup: SMARTER_5TH_SUBCATEGORY_TO_GROUP[sc] || 'General',
+                                  subjectGroup: subCatMap[sc] || 'Custom',
                                 });
                               }}
                               className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200"
                             >
-                              {(Object.keys(SMARTER_5TH_SUBCATEGORY_TO_GROUP) as Smarter5thSubCategory[]).map(
-                                (sc) => (
-                                  <option key={sc} value={sc}>
-                                    {sc}
-                                  </option>
-                                )
-                              )}
+                              {optionsForSelect.map((sc) => (
+                                <option key={sc} value={sc}>
+                                  {sc}
+                                </option>
+                              ))}
                             </select>
 
                             <button
@@ -2378,7 +2760,196 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                   </div>
                 )}
               </div>
-            )}
+              );
+            })()}
+            {activeTab === 'content' && mode === 'mafia_werewolf' && (() => {
+              const ms = mafiaWerewolf.settings;
+              const names = getMafiaFactionNames(ms.theme);
+              const updateMafia = (patch: Partial<MafiaSettings>) => {
+                setMafiaWerewolf((p) => ({
+                  ...p,
+                  settings: { ...p.settings, ...patch },
+                }));
+              };
+              return (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {(['mafia', 'werewolf'] as MafiaTheme[]).map((themeId) => {
+                      const selected = ms.theme === themeId;
+                      return (
+                        <button
+                          key={themeId}
+                          type="button"
+                          onClick={() => updateMafia({ theme: themeId })}
+                          className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                            selected
+                              ? 'border-rose-500 bg-rose-500/15'
+                              : 'border-slate-800 bg-slate-950 hover:border-slate-700'
+                          }`}
+                        >
+                          <p className="font-display text-sm font-bold text-white">
+                            {themeId === 'mafia' ? 'Mafia Noir Theme' : 'Werewolf Village Theme'}
+                          </p>
+                          <p className="text-xs text-slate-300 mt-1">
+                            {themeId === 'mafia'
+                              ? 'Mafia · Doctor · Detective · Vigilante · Jester · Townsperson'
+                              : 'Werewolf · Bodyguard · Seer · Hunter · Tanner · Villager'}
+                          </p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h3 className="font-display text-sm font-bold text-white">
+                          {names.evilPlural} Count
+                        </h3>
+                        <p className="text-xs text-slate-400">
+                          Auto assigns ~22% of connected players; switch to manual for exact headcount.
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => updateMafia({ mafiaCount: null })}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                            ms.mafiaCount === null
+                              ? 'bg-rose-500 text-white'
+                              : 'border border-slate-700 bg-slate-900 text-slate-300'
+                          }`}
+                        >
+                          Auto (~22%)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => updateMafia({ mafiaCount: ms.mafiaCount ?? 2 })}
+                          className={`rounded-lg px-3 py-1.5 text-xs font-bold cursor-pointer ${
+                            ms.mafiaCount !== null
+                              ? 'bg-rose-500 text-white'
+                              : 'border border-slate-700 bg-slate-900 text-slate-300'
+                          }`}
+                        >
+                          Manual ({ms.mafiaCount ?? 2})
+                        </button>
+                        {ms.mafiaCount !== null && (
+                          <input
+                            type="number"
+                            min={1}
+                            max={6}
+                            value={ms.mafiaCount}
+                            onChange={(e) =>
+                              updateMafia({
+                                mafiaCount: Math.max(1, Math.min(6, Number(e.target.value) || 1)),
+                              })
+                            }
+                            className="w-16 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 font-mono-num text-xs text-rose-300"
+                          />
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+                        <label className="flex items-center gap-2.5 text-sm font-semibold text-white cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={ms.enableDoctor}
+                            onChange={(e) => updateMafia({ enableDoctor: e.target.checked })}
+                            className="h-4 w-4 accent-emerald-400"
+                          />
+                          {names.doctorName} (Night Save)
+                        </label>
+                        {ms.enableDoctor && (
+                          <div className="pl-6 space-y-1.5 text-xs text-slate-300">
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={ms.doctorCanSelfHeal}
+                                onChange={(e) =>
+                                  updateMafia({ doctorCanSelfHeal: e.target.checked })
+                                }
+                                className="h-3.5 w-3.5 accent-emerald-400"
+                              />
+                              Can self-heal
+                            </label>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={ms.doctorNoConsecutiveRepeat}
+                                onChange={(e) =>
+                                  updateMafia({ doctorNoConsecutiveRepeat: e.target.checked })
+                                }
+                                className="h-3.5 w-3.5 accent-emerald-400"
+                              />
+                              Cannot protect same player twice in a row
+                            </label>
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+                        <label className="flex items-center gap-2.5 text-sm font-semibold text-white cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={ms.enableDetective}
+                            onChange={(e) => updateMafia({ enableDetective: e.target.checked })}
+                            className="h-4 w-4 accent-sky-400"
+                          />
+                          {names.detectiveName} (Night Investigation)
+                        </label>
+                        <p className="pl-6 text-xs text-slate-400">
+                          Secretly checks one player per night to learn {names.evilSingular} vs.{' '}
+                          {names.villagerName}.
+                        </p>
+                      </div>
+
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+                        <label className="flex items-center gap-2.5 text-sm font-semibold text-white cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={ms.enableVigilante}
+                            onChange={(e) => updateMafia({ enableVigilante: e.target.checked })}
+                            className="h-4 w-4 accent-amber-400"
+                          />
+                          {names.vigilanteName} (Special Elimination)
+                        </label>
+                        {ms.enableVigilante && (
+                          <select
+                            value={ms.vigilanteMode}
+                            onChange={(e) =>
+                              updateMafia({
+                                vigilanteMode: e.target.value as MafiaSettings['vigilanteMode'],
+                              })
+                            }
+                            className="ml-6 rounded-md border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-amber-300"
+                          >
+                            <option value="night_shot">1× Night Elimination Shot</option>
+                            <option value="on_death">Revenge Shot Upon Death</option>
+                          </select>
+                        )}
+                      </div>
+
+                      <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-3 space-y-2">
+                        <label className="flex items-center gap-2.5 text-sm font-semibold text-white cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={ms.enableJester}
+                            onChange={(e) => updateMafia({ enableJester: e.target.checked })}
+                            className="h-4 w-4 accent-fuchsia-400"
+                          />
+                          {names.jesterName} (Neutral Solo Wildcard)
+                        </label>
+                        <p className="pl-6 text-xs text-slate-400">
+                          Wins immediately if voted out by {names.goodTeam} during the Day.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {error && (

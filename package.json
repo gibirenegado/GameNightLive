@@ -2,7 +2,7 @@
   "name": "game-night-live",
   "private": true,
   "version": "1.0.0",
-  "description": "Real-time multiplayer live game show platform featuring Jeopardy, Family Feud, Who Wants to Be a Millionaire, The Floor, 3D Roulette Bingo, and Deal or No Deal with AI generation, phone controllers, and projector sync.",
+  "description": "Real-time multiplayer live game show platform featuring Jeopardy, Family Feud, Who Wants to Be a Millionaire, The Floor, 3D Roulette Bingo, Deal or No Deal, Are You Smarter Than a 5th Grader?, and Mafia & Werewolf with AI generation, phone controllers, and projector sync.",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"

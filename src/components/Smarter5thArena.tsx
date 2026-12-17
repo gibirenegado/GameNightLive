@@ -18,6 +18,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { LiveSessionState } from '../types';
+import { SMARTER_5TH_PACK_META } from '../data/smarterThan5thGraderQuestions';
 import { formatPoints } from '../utils/format';
 import { CountdownBadge } from './CountdownBadge';
 
@@ -120,7 +121,8 @@ export const Smarter5thArena: React.FC<Smarter5thArenaProps> = ({
                 )}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-medium text-amber-200/90">
+                <p className="text-xs font-medium text-amber-200/90 truncate">
+                  {SMARTER_5TH_PACK_META[s.pack || 'classroom']?.title || 'Classroom Challenge'} ·{' '}
                   {s.currentGrade === 6
                     ? 'Final Bonus Round'
                     : `Round ${s.currentGrade} of 5 · Question ${s.questionNumberInGrade} of ${s.totalQuestionsInGrade}`}

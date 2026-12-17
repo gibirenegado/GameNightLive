@@ -7,6 +7,7 @@ import {
   GraduationCap,
   HelpCircle,
   Layers,
+  Moon,
   Swords,
   Tv,
   Users,
@@ -70,9 +71,9 @@ const GAME_CATALOG: {
   {
     id: 'the_floor',
     label: 'The Floor',
-    tagline: '45s Head-to-Duel Clock · 12+ Visual Categories',
+    tagline: '45s Head-to-Head Clock · 12+ Picture Categories',
     description:
-      'No phones required—host enters player names and runs rapid-fire visual & clue duels where passing costs a 3-second penalty.',
+      'No phones required—contestants look at pictures and say what they are in rapid-fire 45s duels where passing costs 3 seconds.',
     accentBorder: 'hover:border-cyan-400/60',
     accentText: 'text-cyan-400',
     buttonBg: 'bg-cyan-400 text-slate-950 hover:bg-cyan-300',
@@ -103,13 +104,24 @@ const GAME_CATALOG: {
   {
     id: 'smarter_5th_grader',
     label: 'Are You Smarter Than a 5th Grader?',
-    tagline: 'Grades 1–5 · 4-Category Vote · 1x Cheat Lifeline',
+    tagline: 'Classroom · Agriculture · Philippines Challenges',
     description:
-      'Advance from 1st to 5th Grade one grade at a time! Vote across 4 random categories before each question, survive sudden death, celebrate grade survivors, and face the 6th Grade Final.',
+      'Play Classroom, Agriculture, or Philippines challenges one grade at a time! Vote across 4 random categories per question, survive sudden death, and reach the 6th Grade Final.',
     accentBorder: 'hover:border-emerald-400/60',
     accentText: 'text-emerald-400',
     buttonBg: 'bg-emerald-500 text-slate-950 hover:bg-emerald-400',
     icon: GraduationCap,
+  },
+  {
+    id: 'mafia_werewolf',
+    label: 'Mafia & Werewolf',
+    tagline: '5–20+ Players · AI Voice Moderator · Night & Day Voting',
+    description:
+      'Hidden-role social deduction with Mafia Noir & Werewolf Village themes, sequential AI voice night narration, Doctor & Detective phone turns, and secret ballot runoffs.',
+    accentBorder: 'hover:border-rose-500/60',
+    accentText: 'text-rose-400',
+    buttonBg: 'bg-rose-500 text-white hover:bg-rose-400',
+    icon: Moon,
   },
 ];
 

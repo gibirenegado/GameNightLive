@@ -630,7 +630,7 @@ export function BingoArena({
       >
         {/* Left Column: 3D Roulette + Host Spin Controls + Spilled Balls Tray */}
         <div
-          className={`lg:col-span-5 flex flex-col ${
+          className={`lg:col-span-6 flex flex-col ${
             isProjector ? 'gap-2.5 min-h-0 overflow-hidden' : 'gap-4'
           }`}
         >
@@ -761,7 +761,7 @@ export function BingoArena({
 
         {/* Right Column: Master Caller Board & Player Progress Tracker */}
         <div
-          className={`lg:col-span-7 flex flex-col ${
+          className={`lg:col-span-6 flex flex-col ${
             isProjector ? 'gap-2.5 min-h-0 overflow-hidden' : 'gap-4'
           }`}
         >

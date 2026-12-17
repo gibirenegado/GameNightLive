@@ -22,6 +22,7 @@ interface GameShowTheme {
 // Notes in Hz
 const N = {
   A1: 55.0,
+  Bb1: 58.27,
   B1: 61.74,
   C2: 65.41,
   D2: 73.42,
@@ -264,6 +265,33 @@ const GAME_THEMES: Record<GameMode | 'default', GameShowTheme> = {
     ],
   },
 
+  // Mafia & Werewolf: Moody midnight noir bassline & minor string tension
+  mafia_werewolf: {
+    stepMs: 360,
+    bassType: 'triangle',
+    leadType: 'sine',
+    chordType: 'sine',
+    filterHz: 980,
+    steps: [
+      { bass: N.D2, pad: [N.D3, N.F3, N.A3], kick: true },
+      { lead: N.A4 },
+      { bass: N.D2, hat: true },
+      { lead: N.Bb4 },
+      { bass: N.Bb1, pad: [N.Bb2, N.D3, N.F3], kick: true },
+      { lead: N.A4 },
+      { bass: N.A1, pad: [N.A2, N.Cs4, N.E4], hat: true },
+      { lead: N.E4 },
+      { bass: N.G2, pad: [N.G3, N.Bb3, N.D4], kick: true },
+      { lead: N.F4 },
+      { bass: N.G2, hat: true },
+      { lead: N.G4 },
+      { bass: N.A1, pad: [N.A2, N.E3, N.A3], kick: true },
+      { lead: N.E4 },
+      { bass: N.A1, snare: true },
+      { lead: N.Cs4 },
+    ],
+  },
+
   // Default Broadcast Stage Lobby Theme
   default: {
     stepMs: 260,
@@ -494,6 +522,35 @@ class GameAudioEngine {
     const preferred =
       englishVoices.find((v) => deepMalePattern.test(v.name)) ||
       englishVoices.find((v) => !femalePattern.test(v.name)) ||
+      englishVoices[0];
+    if (preferred) {
+      utterance.voice = preferred;
+    }
+
+    synth.speak(utterance);
+  }
+
+  speakMafiaNarration(text: string, theme: 'mafia' | 'werewolf' = 'mafia') {
+    if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return;
+    }
+    const cleaned = text.trim();
+    if (!cleaned) return;
+    const synth = window.speechSynthesis;
+    synth.cancel();
+
+    const utterance = new SpeechSynthesisUtterance(cleaned);
+    utterance.lang = 'en-US';
+    utterance.pitch = theme === 'werewolf' ? 0.68 : 0.76;
+    utterance.rate = 0.90;
+    utterance.volume = Math.min(1, this.masterVolume * 1.1);
+
+    const voices = synth.getVoices();
+    const englishVoices = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
+    const dramaticPattern =
+      /daniel|arthur|david|george|oliver|thomas|james|ryan|guy|alex|baritone|natural|male/i;
+    const preferred =
+      englishVoices.find((v) => dramaticPattern.test(v.name)) ||
       englishVoices[0];
     if (preferred) {
       utterance.voice = preferred;
@@ -770,6 +827,27 @@ class GameAudioEngine {
         this.playToneAt(1318.51, now + 0.04, 0.14, 'triangle', 0.22 * vol);
         this.playToneAt(2093.0, now + 0.14, 0.52, 'sine', 0.28 * vol);
         this.playToneAt(2637.02, now + 0.15, 0.48, 'sine', 0.18 * vol);
+        break;
+      }
+      case 'mafia_night': {
+        // Deep midnight clock chime + ominous minor swell
+        this.playToneAt(146.83, now, 0.9, 'triangle', 0.24 * vol);
+        this.playToneAt(220.0, now + 0.18, 0.85, 'sine', 0.18 * vol);
+        this.playToneAt(174.61, now + 0.36, 1.0, 'sine', 0.22 * vol);
+        break;
+      }
+      case 'mafia_morning': {
+        // Dawn church/rooster bell arpeggio
+        [392.0, 493.88, 587.33, 783.99].forEach((f, idx) => {
+          this.playToneAt(f, now + idx * 0.12, 0.55, 'triangle', 0.22 * vol);
+        });
+        break;
+      }
+      case 'mafia_save': {
+        // Relieved harmonic shield chime
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          this.playToneAt(f, now + idx * 0.08, 0.4, 'sine', 0.2 * vol);
+        });
         break;
       }
       case 'victory': {

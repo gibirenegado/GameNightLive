@@ -245,9 +245,9 @@ export function BingoRoulette3D({
       angleX = 0.24 + (isSpinBurst ? Math.sin(now * 0.015) * 0.16 : Math.sin(now * 0.0012) * 0.05);
       crankAngle += (isSpinBurst ? 11.5 : 1.1) * dt;
 
-      const cx = width * 0.46;
+      const cx = width * 0.45;
       const cy = height * 0.44;
-      const R = Math.min(width, height) * 0.36;
+      const R = Math.min(width * 0.37, height * 0.39);
 
       // 1. Floor shadow under stand (soft studio floor shadow)
       const shadowGrad = ctx.createRadialGradient(cx, height * 0.9, 6, cx, height * 0.9, R * 1.15);
@@ -548,24 +548,24 @@ export function BingoRoulette3D({
   return (
     <div
       className={`bingo-cage-stage relative flex flex-col items-center justify-center rounded-2xl border border-sky-200 bg-gradient-to-b from-white via-sky-50 to-sky-100/90 shadow-sm ${
-        compact ? 'p-3' : 'p-4 sm:p-5'
+        compact ? 'p-4 sm:p-5' : 'p-5 sm:p-6'
       } overflow-hidden`}
     >
       {/* Overhead stage spot */}
-      <div className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 h-36 w-72 rounded-full bg-amber-300/25 blur-3xl" />
+      <div className="pointer-events-none absolute -top-14 left-1/2 -translate-x-1/2 h-40 w-80 rounded-full bg-amber-300/25 blur-3xl" />
 
-      <div className="relative flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 w-full">
+      <div className="relative flex flex-col sm:flex-row lg:flex-col xl:flex-row items-center justify-center gap-4 sm:gap-6 w-full">
         {/* Realistic 3D Canvas Roulette Cage */}
         <div className="relative flex flex-col items-center shrink-0">
           <canvas
             ref={canvasRef}
             className={
               compact
-                ? 'h-40 w-44 sm:h-44 sm:w-48'
-                : 'h-52 w-56 sm:h-56 sm:w-60'
+                ? 'h-56 w-60 sm:h-64 sm:w-72 xl:h-64 xl:w-72'
+                : 'h-72 w-76 sm:h-80 sm:w-80 xl:h-[340px] xl:w-[340px]'
             }
           />
-          <div className="-mt-1 flex items-center gap-2 text-[11px] font-semibold text-slate-700">
+          <div className="-mt-1 flex items-center gap-2 text-xs font-semibold text-slate-700">
             <span className="font-mono-num font-bold text-sky-800">
               {remainingCount}
             </span>
@@ -574,7 +574,7 @@ export function BingoRoulette3D({
         </div>
 
         {/* Active 3D Spilled Ball Spotlight Cradle */}
-        <div className="flex flex-col items-center justify-center min-w-[156px]">
+        <div className="flex flex-col items-center justify-center min-w-[164px]">
           <div className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-600 mb-2">
             {choosing
               ? 'Mixing & Choosing...'
@@ -586,10 +586,10 @@ export function BingoRoulette3D({
           {choosing ? (
             <div
               className={`relative flex flex-col items-center justify-center ${
-                compact ? 'h-24 w-24' : 'h-32 w-32 sm:h-36 sm:w-36'
+                compact ? 'h-28 w-28 sm:h-32 sm:w-32' : 'h-36 w-36 sm:h-40 sm:w-40'
               } rounded-full border-2 border-amber-500 bg-gradient-to-br from-amber-100 via-white to-sky-100 shadow-lg`}
             >
-              <div className="h-14 w-14 rounded-full border-4 border-amber-300 border-t-amber-600 animate-spin" />
+              <div className="h-16 w-16 rounded-full border-4 border-amber-300 border-t-amber-600 animate-spin" />
               <span className="mt-2 font-mono-num text-[10px] font-bold uppercase tracking-widest text-amber-800">
                 Picking...
               </span>
@@ -601,7 +601,7 @@ export function BingoRoulette3D({
             >
               <div
                 className={`relative ${
-                  compact ? 'h-24 w-24' : 'h-32 w-32 sm:h-36 sm:w-36'
+                  compact ? 'h-28 w-28 sm:h-32 sm:w-32' : 'h-36 w-36 sm:h-40 sm:w-40'
                 } rounded-full bingo-ball-3d ring-4 flex items-center justify-center ${getBallColumnPalette(
                   displayedBall.number,
                   variant,
@@ -612,12 +612,12 @@ export function BingoRoulette3D({
 
                 {/* Curved White Ball Medallion */}
                 <div className="relative flex flex-col items-center justify-center h-[66%] w-[66%] rounded-full bingo-ball-medallion">
-                  <span className="text-[11px] font-black uppercase tracking-widest text-slate-600 leading-none">
+                  <span className="text-xs font-black uppercase tracking-widest text-slate-600 leading-none">
                     {activeColLetter}
                   </span>
                   <span
                     className={`font-mono-num font-black text-slate-950 leading-none mt-0.5 ${
-                      compact ? 'text-2xl' : 'text-3xl sm:text-4xl'
+                      compact ? 'text-3xl sm:text-4xl' : 'text-4xl sm:text-5xl'
                     }`}
                   >
                     {displayedBall.number}
@@ -633,7 +633,7 @@ export function BingoRoulette3D({
               </div>
 
               {/* Cast 3D floor shadow directly beneath cradle */}
-              <div className="mt-1.5 h-3 w-24 rounded-full bingo-ball-shadow opacity-40" />
+              <div className="mt-1.5 h-3 w-28 rounded-full bingo-ball-shadow opacity-40" />
 
               <div className="mt-1 flex items-center gap-2 text-xs text-slate-700">
                 <span className="font-mono-num font-bold text-sky-800">
@@ -647,17 +647,17 @@ export function BingoRoulette3D({
             <div className="flex flex-col items-center">
               <div
                 className={`flex ${
-                  compact ? 'h-24 w-24' : 'h-32 w-32 sm:h-36 sm:w-36'
+                  compact ? 'h-28 w-28 sm:h-32 sm:w-32' : 'h-36 w-36 sm:h-40 sm:w-40'
                 } flex-col items-center justify-center rounded-full border-2 border-dashed border-sky-300 bg-white text-center p-3 shadow-inner`}
               >
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-600">
                   Cage Full
                 </span>
-                <span className="font-mono-num text-lg font-extrabold text-sky-700 mt-1">
+                <span className="font-mono-num text-xl font-extrabold text-sky-700 mt-1">
                   {maxNumber} Balls
                 </span>
               </div>
-              <div className="mt-1.5 h-3 w-20 rounded-full bingo-ball-shadow opacity-25" />
+              <div className="mt-1.5 h-3 w-24 rounded-full bingo-ball-shadow opacity-25" />
             </div>
           )}
         </div>

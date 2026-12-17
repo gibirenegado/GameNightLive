@@ -435,7 +435,8 @@ export const AiGeneratorModal: React.FC<AiGeneratorModalProps> = ({
                     <option value={4}>4 Categories (Quick Showdown)</option>
                     <option value={6}>6 Categories</option>
                     <option value={8}>8 Categories (Recommended)</option>
-                    <option value={12}>12 Categories (Full Arena)</option>
+                    <option value={12}>12 Categories</option>
+                    <option value={18}>18 Categories (Full Mega Arena)</option>
                   </select>
                 </div>
               )}

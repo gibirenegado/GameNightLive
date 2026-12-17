@@ -448,41 +448,63 @@ const VALID_FLOOR_TYPES = new Set<FloorCategoryType>([
   'flags',
   'landmarks',
   'food',
+  'fruits_veggies',
   'animals',
+  'sea_creatures',
   'brands',
   'music',
   'science',
   'sports',
+  'vehicles',
   'movies',
   'philippines',
   'objects',
   'mythology',
+  'nature',
+  'clothing',
+  'dinosaurs',
   'custom',
 ]);
+
+function sanitizeFloorSvgToDataUrl(rawSvg?: string): string | undefined {
+  if (!rawSvg) return undefined;
+  const match = rawSvg.match(/<svg[\s\S]*?<\/svg>/i);
+  if (!match) return undefined;
+  let svg = match[0]
+    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?>[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/<text[\s\S]*?>[\s\S]*?<\/text>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript:/gi, '');
+  if (!/viewBox=/i.test(svg)) {
+    svg = svg.replace(/<svg/i, '<svg viewBox="0 0 300 200"');
+  }
+  return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
+}
 
 export async function generateTheFloorGame(
   input: GenerateTheFloorInput
 ): Promise<GeneratedTheFloorResult> {
-  const count = Math.max(4, Math.min(12, Math.round(input.categoryCount || 8)));
+  const count = Math.max(4, Math.min(18, Math.round(input.categoryCount || 8)));
   const focusHint =
     input.categoryType && input.categoryType !== 'custom'
-      ? `Prioritize or align heavily with the "${input.categoryType}" category style while keeping ${count} distinct duel categories.`
-      : `Create ${count} varied, punchy duel categories suitable for visual/rapid-fire identification.`;
+      ? `Prioritize or align heavily with the "${input.categoryType}" category style while keeping ${count} distinct picture categories.`
+      : `Create ${count} varied, punchy picture categories suitable for instant visual identification.`;
 
-  const prompt = `Create a complete "The Floor" head-to-head rapid-fire visual & clue duel game centered on: "${input.topic}".
+  const prompt = `Create a complete "The Floor" head-to-head rapid-fire PICTURE duel game centered on: "${input.topic}".
 Difficulty: ${input.difficulty}.
 ${focusHint}
-Generate exactly ${count} categories, and inside EACH category generate 14 distinct rapid-fire identification items.
+Generate exactly ${count} categories, and inside EACH category generate 14 distinct rapid-fire PICTURE items.
+Contestants will ONLY look at the picture and say what it is aloud—no sentences or reading clues are shown!
 Rules for every item:
-- "prompt": A short visual description or crisp rapid-fire prompt (5–14 words max) shown to contestants during a fast 45-second duel. Do NOT put the answer inside the prompt.
-- "hint": Short 1–4 word context label (e.g., "Europe", "1994 Film", "Brass Instrument", "Street Food").
-- "answer": Crisp, unambiguous 1–3 word target answer (what the contestant says aloud).
-- "categoryType": One of "flags", "landmarks", "food", "animals", "brands", "music", "science", "sports", "movies", "philippines", "objects", "mythology", "custom".
-- "promptType": Use "visual_card" for visual items or "clue" for trivia descriptions (use "flag" only with valid 2-letter ISO code like "JP", "PH", "BR" in visualCode).
-- "visualCode": A short lowercase keyword matching the item for stage icon display (optional).`;
+- "answer": Crisp, unambiguous 1–3 word target answer (what the contestant says aloud when seeing the picture).
+- "categoryType": One of "flags", "landmarks", "food", "fruits_veggies", "animals", "sea_creatures", "brands", "music", "science", "sports", "vehicles", "movies", "philippines", "objects", "mythology", "nature", "clothing", "dinosaurs", "custom".
+- "promptType": Use "image" (default, paired with a crisp custom SVG illustration in "svg") OR "flag" ONLY for countries using a 2-letter ISO code in "visualCode".
+- "svg": A clean, colorful, recognizable <svg viewBox="0 0 300 200" xmlns="http://www.w3.org/2000/svg">...</svg> picture depicting the item clearly using geometric shapes/paths/gradients. CRITICAL: Do NOT include ANY <text>, letters, words, or labels inside the SVG!
+- "prompt": Short 2–4 word accessible image alt label (e.g., "Coffee mug picture").`;
 
   const systemInstruction =
-    'You are the lead puzzle designer for The Floor TV game show, crafting snappy, unmistakable visual prompts and 1-to-3-word rapid-fire answers for 45-second duel clocks.';
+    'You are the visual puzzle designer for The Floor TV game show. Contestants identify pure text-free pictures as fast as possible on a 45-second clock.';
 
   const schema = {
     type: Type.OBJECT,
@@ -503,11 +525,11 @@ Rules for every item:
                 properties: {
                   promptType: { type: Type.STRING },
                   visualCode: { type: Type.STRING },
+                  svg: { type: Type.STRING },
                   prompt: { type: Type.STRING },
-                  hint: { type: Type.STRING },
                   answer: { type: Type.STRING },
                 },
-                required: ['prompt', 'answer'],
+                required: ['answer'],
               },
             },
           },
@@ -527,8 +549,8 @@ Rules for every item:
       items: {
         promptType?: string;
         visualCode?: string;
-        prompt: string;
-        hint?: string;
+        svg?: string;
+        prompt?: string;
         answer: string;
       }[];
     }[];
@@ -545,18 +567,25 @@ Rules for every item:
       title: cat.title || `Category ${ci + 1}`,
       categoryType: cType,
       items: (cat.items || []).slice(0, 18).map((it, ii) => {
-        const pType: FloorPromptType =
-          it.promptType === 'flag'
-            ? 'flag'
-            : it.promptType === 'clue'
-              ? 'clue'
-              : 'visual_card';
+        const svgUrl = sanitizeFloorSvgToDataUrl(it.svg);
+        const isFlag =
+          it.promptType === 'flag' &&
+          typeof it.visualCode === 'string' &&
+          /^[A-Za-z]{2}$/.test(it.visualCode.trim());
+        const pType: FloorPromptType = isFlag
+          ? 'flag'
+          : svgUrl
+            ? 'image'
+            : 'visual_card';
         return {
           id: `ai_flit_${Date.now()}_${ci}_${ii}`,
           promptType: pType,
-          visualCode: it.visualCode || cType,
-          prompt: it.prompt || `Item ${ii + 1}`,
-          hint: it.hint || '',
+          visualCode: isFlag
+            ? it.visualCode!.trim().toUpperCase()
+            : it.visualCode || cType,
+          imageUrl: svgUrl,
+          prompt: (it.prompt || '').trim() || 'Picture prompt',
+          hint: '',
           answer: it.answer || 'Answer',
         };
       }),
@@ -565,7 +594,9 @@ Rules for every item:
 
   return {
     title: raw.title || `${input.topic} — The Floor`,
-    description: raw.description || `AI-generated ${count}-category Floor duel board on ${input.topic}.`,
+    description:
+      raw.description ||
+      `AI-generated ${count}-category picture duel board on ${input.topic}.`,
     categories,
   };
 }

@@ -15,6 +15,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { LiveSessionState } from '../types';
+import { SMARTER_5TH_PACK_META } from '../data/smarterThan5thGraderQuestions';
 import { formatPoints } from '../utils/format';
 import { CountdownBadge } from './CountdownBadge';
 
@@ -82,8 +83,10 @@ export const PlayerSmarter5thView: React.FC<PlayerSmarter5thViewProps> = ({
         {/* Classroom Player Header */}
         <div className="rounded-xl border-2 border-[#9C6635] bg-[#0A291F] p-4 flex items-center justify-between gap-3 shadow-lg">
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 text-xs font-medium text-amber-300">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-amber-300">
               <GraduationCap className="h-3.5 w-3.5 shrink-0" />
+              <span>{SMARTER_5TH_PACK_META[s.pack || 'classroom']?.shortLabel || 'Classroom'}</span>
+              <span aria-hidden="true">·</span>
               <span>PIN {session.pin}</span>
               <span aria-hidden="true">·</span>
               <span>{GRADE_LABELS[s.currentGrade]}</span>

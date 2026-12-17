@@ -4,6 +4,7 @@ import {
   Clock,
   Crown,
   Flame,
+  Image as ImageIcon,
   Layers,
   Pause,
   Play,
@@ -14,12 +15,16 @@ import {
   Swords,
   Trash2,
   Trophy,
+  Upload,
   Users,
   X,
 } from 'lucide-react';
 import type { FloorCategoryType, FloorItem, FloorPromptType, LiveSessionState } from '../types';
 import { FLOOR_CATEGORY_TYPES, FLOOR_PRESET_CATEGORIES } from '../data/floorPresets';
+import { FLOOR_FLAG_CATALOG, FLOOR_PICTURE_CATALOG } from './floorPictures';
 import { formatPeso } from '../utils/format';
+import { apiFetch, resolveAssetOrApiUrl } from '../utils/api';
+import { readAndResizeFloorImageFile } from '../utils/imageUpload';
 import { FloorVisualPrompt } from './FloorVisualPrompt';
 
 interface TheFloorArenaProps {
@@ -101,10 +106,11 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
   const [customTitle, setCustomTitle] = useState('');
   const [customType, setCustomType] = useState<FloorCategoryType>('custom');
   const [customItems, setCustomItems] = useState<FloorItem[]>([
-    { id: 'c_1', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
-    { id: 'c_2', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
-    { id: 'c_3', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
+    { id: 'c_1', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
+    { id: 'c_2', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
+    { id: 'c_3', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
   ]);
+  const [customUploadError, setCustomUploadError] = useState<string | null>(null);
 
   // Keep clock inputs synced when server updates settings
   useEffect(() => {
@@ -269,21 +275,18 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
     setAiCatLoading(true);
     setAiCatError(null);
     try {
-      const res = await fetch('/api/ai/floor-category', {
+      const data = await apiFetch<{
+        category?: { title: string; categoryType: FloorCategoryType; items: FloorItem[] };
+      }>('/api/ai/floor-category', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           topic: aiCatTopic.trim(),
           categoryType: aiCatType,
           itemCount: 14,
         }),
       });
-      const data = (await res.json()) as {
-        category?: { title: string; categoryType: FloorCategoryType; items: FloorItem[] };
-        error?: string;
-      };
-      if (!res.ok || !data.category) {
-        throw new Error(data.error || 'Failed to generate category');
+      if (!data.category) {
+        throw new Error('Failed to generate category');
       }
       onAddCategory?.({
         title: data.category.title,
@@ -301,7 +304,11 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
 
   const handleSaveCustomCategory = () => {
     const cleanTitle = customTitle.trim();
-    const validItems = customItems.filter((it) => it.prompt.trim() && it.answer.trim());
+    const validItems = customItems.filter(
+      (it) =>
+        Boolean(it.answer.trim()) &&
+        Boolean(it.imageUrl?.trim() || it.visualCode?.trim() || it.prompt.trim())
+    );
     if (!cleanTitle || validItems.length === 0) return;
     onAddCategory?.({
       title: cleanTitle,
@@ -309,16 +316,17 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
       items: validItems.map((it, idx) => ({
         ...it,
         id: `custom_item_${Date.now()}_${idx}`,
-        prompt: it.prompt.trim(),
+        prompt: it.prompt.trim() || 'Picture prompt',
         answer: it.answer.trim(),
         hint: it.hint?.trim() || '',
       })),
     });
     setCustomTitle('');
+    setCustomUploadError(null);
     setCustomItems([
-      { id: 'c_1', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
-      { id: 'c_2', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
-      { id: 'c_3', promptType: 'visual_card', prompt: '', hint: '', answer: '' },
+      { id: 'c_1', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
+      { id: 'c_2', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
+      { id: 'c_3', promptType: 'image', imageUrl: '', prompt: 'Picture prompt', hint: '', answer: '' },
     ]);
     setShowAddCategory(false);
   };
@@ -731,8 +739,10 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
 
       {/* Territory Grid */}
       <div
-        className={`grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 ${
-          isProjector ? 'flex-1 min-h-0 gap-2.5 auto-rows-fr overflow-hidden' : 'gap-3'
+        className={`grid grid-cols-2 sm:grid-cols-3 ${
+          fl.categories.length > 12 ? 'lg:grid-cols-6' : 'lg:grid-cols-4'
+        } ${
+          isProjector ? 'flex-1 min-h-0 gap-2 auto-rows-fr overflow-hidden' : 'gap-3'
         }`}
       >
         {fl.categories.map((cat) => {
@@ -744,7 +754,7 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
               disabled={!isHost}
               onClick={() => isHost && setSelectedCategoryId(cat.id)}
               className={`text-left rounded-2xl border-2 transition-all flex flex-col justify-between ${
-                isProjector ? 'p-3 min-h-0 overflow-hidden' : 'p-4 min-h-[124px]'
+                isProjector ? 'p-2.5 min-h-0 overflow-hidden' : 'p-4 min-h-[124px]'
               } ${
                 isSelected && isHost
                   ? 'bg-cyan-950/50 border-cyan-400 shadow-lg shadow-cyan-500/20'
@@ -757,14 +767,14 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
                   {getCategoryLabel(cat.categoryType)}
                 </span>
-                <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                <span className="font-mono text-[11px] text-slate-400 tabular-nums shrink-0">
                   {cat.itemCount} items
                 </span>
               </div>
 
               <p
                 className={`font-display font-extrabold text-white leading-tight ${
-                  isProjector ? 'text-sm sm:text-base my-1 line-clamp-2' : 'text-base sm:text-lg my-2'
+                  isProjector ? 'text-xs sm:text-sm my-0.5 line-clamp-2' : 'text-base sm:text-lg my-2'
                 }`}
               >
                 {cat.title}
@@ -1064,7 +1074,7 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
 
             <div className="flex gap-2 px-5 pt-4 border-b border-slate-800 pb-3">
               {[
-                { id: 'preset', label: 'Preset Packs (12 Types)' },
+                { id: 'preset', label: `Preset Packs (${FLOOR_PRESET_CATEGORIES.length} Types)` },
                 { id: 'ai', label: 'AI Generate Category' },
                 { id: 'custom', label: 'Build Custom Category' },
               ].map((tab) => (
@@ -1149,17 +1159,17 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                       {aiCatError}
                     </div>
                   )}
-                  <button
-                    type="button"
-                    disabled={aiCatLoading || !aiCatTopic.trim()}
-                    onClick={handleGenerateAiCategory}
-                    className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-black py-3 text-sm cursor-pointer"
-                  >
-                    <Sparkles className="w-4 h-4" />
-                    {aiCatLoading ? 'Generating 14 Duel Prompts...' : 'Generate & Add to Floor'}
-                  </button>
-                </div>
-              )}
+                    <button
+                      type="button"
+                      disabled={aiCatLoading || !aiCatTopic.trim()}
+                      onClick={handleGenerateAiCategory}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 disabled:opacity-50 text-slate-950 font-black py-3 text-sm cursor-pointer"
+                    >
+                      <Sparkles className="w-4 h-4" />
+                      {aiCatLoading ? 'Generating 14 Picture Prompts...' : 'Generate & Add to Floor'}
+                    </button>
+                  </div>
+                )}
 
               {addTab === 'custom' && (
                 <div className="space-y-4">
@@ -1172,7 +1182,7 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                         type="text"
                         value={customTitle}
                         onChange={(e) => setCustomTitle(e.target.value)}
-                        placeholder="e.g., Famous Painters"
+                        placeholder="e.g., Team Photos or Favorite Foods"
                         className="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-sm text-white"
                       />
                     </div>
@@ -1194,59 +1204,190 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                     </div>
                   </div>
 
+                  {customUploadError && (
+                    <div className="rounded-lg bg-rose-500/15 border border-rose-500/40 px-3 py-2 text-xs text-rose-300">
+                      {customUploadError}
+                    </div>
+                  )}
+
                   <div className="space-y-2.5">
-                    {customItems.map((it, idx) => (
-                      <div
-                        key={it.id}
-                        className="rounded-xl bg-slate-950 border border-slate-800 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
-                      >
-                        <select
-                          value={it.promptType}
-                          onChange={(e) => {
-                            const next = [...customItems];
-                            next[idx] = { ...it, promptType: e.target.value as FloorPromptType };
-                            setCustomItems(next);
-                          }}
-                          className="sm:col-span-3 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white"
+                    {customItems.map((it, idx) => {
+                      const effectiveType: FloorPromptType =
+                        it.promptType === 'flag'
+                          ? 'flag'
+                          : it.promptType === 'visual_card' && !it.imageUrl
+                            ? 'visual_card'
+                            : 'image';
+                      return (
+                        <div
+                          key={it.id}
+                          className="rounded-xl bg-slate-950 border border-slate-800 p-3 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
                         >
-                          <option value="visual_card">Visual Card</option>
-                          <option value="clue">Clue</option>
-                          <option value="flag">Flag (ISO)</option>
-                          <option value="image">Image URL</option>
-                        </select>
-                        <input
-                          type="text"
-                          value={it.prompt}
-                          onChange={(e) => {
-                            const next = [...customItems];
-                            next[idx] = { ...it, prompt: e.target.value };
-                            setCustomItems(next);
-                          }}
-                          placeholder="Visual description or clue..."
-                          className="sm:col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white"
-                        />
-                        <input
-                          type="text"
-                          value={it.answer}
-                          onChange={(e) => {
-                            const next = [...customItems];
-                            next[idx] = { ...it, answer: e.target.value };
-                            setCustomItems(next);
-                          }}
-                          placeholder="Answer..."
-                          className="sm:col-span-4 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-white"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setCustomItems(customItems.filter((_, i) => i !== idx))
-                          }
-                          className="sm:col-span-1 text-slate-500 hover:text-rose-400 p-1 flex justify-center cursor-pointer"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    ))}
+                          <select
+                            value={effectiveType}
+                            onChange={(e) => {
+                              const nextType = e.target.value as FloorPromptType;
+                              const next = [...customItems];
+                              next[idx] = {
+                                ...it,
+                                promptType: nextType,
+                                visualCode:
+                                  nextType === 'flag'
+                                    ? it.visualCode?.length === 2
+                                      ? it.visualCode
+                                      : 'PH'
+                                    : nextType === 'visual_card'
+                                      ? it.visualCode || FLOOR_PICTURE_CATALOG[0].code
+                                      : it.visualCode,
+                              };
+                              setCustomItems(next);
+                            }}
+                            className="sm:col-span-3 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-white"
+                          >
+                            <option value="image">Upload / URL Picture</option>
+                            <option value="visual_card">Built-In Picture</option>
+                            <option value="flag">Country Flag</option>
+                          </select>
+
+                          {effectiveType === 'flag' ? (
+                            <select
+                              value={(it.visualCode || 'PH').toUpperCase()}
+                              onChange={(e) => {
+                                const next = [...customItems];
+                                const chosen = FLOOR_FLAG_CATALOG.find(
+                                  (f) => f.code === e.target.value
+                                );
+                                next[idx] = {
+                                  ...it,
+                                  promptType: 'flag',
+                                  visualCode: e.target.value,
+                                  prompt: 'Country flag picture',
+                                  answer: it.answer.trim() ? it.answer : chosen?.label || '',
+                                };
+                                setCustomItems(next);
+                              }}
+                              className="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-sky-300"
+                            >
+                              {FLOOR_FLAG_CATALOG.map((f) => (
+                                <option key={f.code} value={f.code}>
+                                  {f.code} — {f.label}
+                                </option>
+                              ))}
+                            </select>
+                          ) : effectiveType === 'visual_card' ? (
+                            <select
+                              value={it.visualCode || FLOOR_PICTURE_CATALOG[0].code}
+                              onChange={(e) => {
+                                const next = [...customItems];
+                                const chosen = FLOOR_PICTURE_CATALOG.find(
+                                  (p) => p.code === e.target.value
+                                );
+                                next[idx] = {
+                                  ...it,
+                                  promptType: 'visual_card',
+                                  visualCode: e.target.value,
+                                  prompt: 'Picture prompt',
+                                  answer: it.answer.trim() ? it.answer : chosen?.label || '',
+                                };
+                                setCustomItems(next);
+                              }}
+                              className="sm:col-span-5 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-cyan-300"
+                            >
+                              {FLOOR_PICTURE_CATALOG.map((pic) => (
+                                <option key={pic.code} value={pic.code}>
+                                  {pic.label} ({pic.categoryType})
+                                </option>
+                              ))}
+                            </select>
+                          ) : (
+                            <div className="sm:col-span-5 flex items-center gap-2">
+                              <div className="w-10 h-7 rounded border border-slate-700 bg-slate-900 overflow-hidden shrink-0 flex items-center justify-center">
+                                {it.imageUrl ? (
+                                  <img
+                                    src={resolveAssetOrApiUrl(it.imageUrl)}
+                                    alt="Preview"
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                                )}
+                              </div>
+                              <label className="inline-flex items-center gap-1 rounded border border-cyan-500/50 bg-cyan-500/10 hover:bg-cyan-500/20 px-2 py-1 text-[11px] font-bold text-cyan-300 cursor-pointer shrink-0">
+                                <Upload className="w-3 h-3" />
+                                Upload
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    e.target.value = '';
+                                    if (!file) return;
+                                    try {
+                                      setCustomUploadError(null);
+                                      const dataUrl = await readAndResizeFloorImageFile(file);
+                                      const next = [...customItems];
+                                      next[idx] = {
+                                        ...it,
+                                        promptType: 'image',
+                                        imageUrl: dataUrl,
+                                        prompt: 'Picture prompt',
+                                      };
+                                      setCustomItems(next);
+                                    } catch (err) {
+                                      setCustomUploadError(
+                                        err instanceof Error ? err.message : 'Upload failed'
+                                      );
+                                    }
+                                  }}
+                                />
+                              </label>
+                              <input
+                                type="text"
+                                value={
+                                  it.imageUrl?.startsWith('data:')
+                                    ? '[Uploaded Picture]'
+                                    : it.imageUrl || ''
+                                }
+                                onChange={(e) => {
+                                  const next = [...customItems];
+                                  next[idx] = {
+                                    ...it,
+                                    promptType: 'image',
+                                    imageUrl: e.target.value,
+                                    prompt: 'Picture prompt',
+                                  };
+                                  setCustomItems(next);
+                                }}
+                                placeholder="or image URL..."
+                                className="flex-1 min-w-0 rounded-lg bg-slate-900 border border-slate-700 px-2 py-1.5 text-xs text-sky-300"
+                              />
+                            </div>
+                          )}
+
+                          <input
+                            type="text"
+                            value={it.answer}
+                            onChange={(e) => {
+                              const next = [...customItems];
+                              next[idx] = { ...it, answer: e.target.value };
+                              setCustomItems(next);
+                            }}
+                            placeholder="Answer (Host key)..."
+                            className="sm:col-span-3 rounded-lg bg-slate-900 border border-slate-700 px-2.5 py-1.5 text-xs text-emerald-300"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCustomItems(customItems.filter((_, i) => i !== idx))
+                            }
+                            className="sm:col-span-1 text-slate-500 hover:text-rose-400 p-1 flex justify-center cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      );
+                    })}
                     <button
                       type="button"
                       onClick={() =>
@@ -1254,8 +1395,9 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                           ...customItems,
                           {
                             id: `c_${Date.now()}`,
-                            promptType: 'visual_card',
-                            prompt: '',
+                            promptType: 'image',
+                            imageUrl: '',
+                            prompt: 'Picture prompt',
                             hint: '',
                             answer: '',
                           },
@@ -1263,17 +1405,24 @@ export const TheFloorArena: React.FC<TheFloorArenaProps> = ({
                       }
                       className="text-xs font-bold text-cyan-300 hover:text-cyan-200 inline-flex items-center gap-1 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5" /> Add Prompt Row
+                      <Plus className="w-3.5 h-3.5" /> Add Picture Row
                     </button>
                   </div>
 
                   <button
                     type="button"
-                    disabled={!customTitle.trim() || customItems.every((i) => !i.prompt.trim() || !i.answer.trim())}
+                    disabled={
+                      !customTitle.trim() ||
+                      customItems.every(
+                        (i) =>
+                          !i.answer.trim() ||
+                          !(i.imageUrl?.trim() || i.visualCode?.trim() || i.prompt.trim())
+                      )
+                    }
                     onClick={handleSaveCustomCategory}
                     className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-black py-3 text-sm cursor-pointer"
                   >
-                    Add Custom Category to Live Floor
+                    Add Custom Picture Category to Live Floor
                   </button>
                 </div>
               )}

@@ -6,6 +6,7 @@ import {
   DEFAULT_DOND_ROUND_QUOTAS,
   STANDARD_DOND_CASE_VALUES,
 } from '../src/utils/dond.ts';
+import { DEFAULT_MAFIA_SETTINGS } from '../src/utils/mafia.ts';
 
 export interface StoredGameTemplate extends GameTemplate {
   lockPin?: string;
@@ -534,9 +535,9 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
   },
   {
     id: 'builtin_floor_ultimate',
-    title: 'The Floor: 12-Category Arena Showdown',
+    title: 'The Floor: 18-Category Mega Showdown',
     description:
-      'Head-to-head rapid-fire visual & clue duel across 12 iconic categories—World Flags, Landmarks, Food, Animals, Brands, Music, Science, Sports, Movies, Philippine Heritage, Objects, and Mythology. Passing costs 3 seconds; first clock to zero is eliminated.',
+      'Head-to-head rapid-fire picture duel across 18 categories (908 total pictures)—featuring real photography, 56 World Flags, and 52 glossy Brand Emblems across Landmarks, Food, Fruits & Veggies, Animals, Sea Life, Music, Science, Sports, Vehicles, Cinema, Philippine Heritage, Objects, Mythology, Nature, Fashion, and Dinosaurs.',
     mode: 'the_floor',
     createdAt: '2026-01-18T08:00:00.000Z',
     updatedAt: '2026-01-18T08:00:00.000Z',
@@ -702,17 +703,86 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
     id: 'builtin_smarter_5th_grader',
     title: 'Are You Smarter Than a 5th Grader? Classroom Challenge',
     description:
-      'Classroom sudden-death trivia across Grades 1–5 (2 tiles per grade) plus a 6th Grade 500-pt Final Round! Take turns picking categories, answer simultaneously, and use 1 private Cheat lifeline.',
+      'Grade-by-grade sudden-death trivia across Grades 1–5 (4-category voting per question) plus a 6th Grade 500-pt Final Round! Celebrate grade survivors and use 1 private Cheat lifeline.',
     mode: 'smarter_5th_grader',
     createdAt: '2026-01-21T08:00:00.000Z',
     updatedAt: '2026-01-21T08:00:00.000Z',
     isBuiltIn: true,
     smarter5th: {
       settings: {
+        pack: 'classroom',
         answerTimerSec: 20,
         finalTimerSec: 25,
       },
       customQuestions: [],
+    },
+  },
+  {
+    id: 'builtin_smarter_agriculture',
+    title: 'Are You Smarter Than a 5th Grader? Agriculture Challenge',
+    description:
+      '180 farming & agronomy questions across 10 Agriculture categories—scaling from Very Easy Grade 1 farm basics to Extreme Grade 6 soil, crop, and biotechnology mastery.',
+    mode: 'smarter_5th_grader',
+    createdAt: '2026-01-21T08:05:00.000Z',
+    updatedAt: '2026-01-21T08:05:00.000Z',
+    isBuiltIn: true,
+    smarter5th: {
+      settings: {
+        pack: 'agriculture',
+        answerTimerSec: 22,
+        finalTimerSec: 28,
+      },
+      customQuestions: [],
+    },
+  },
+  {
+    id: 'builtin_smarter_philippines',
+    title: 'Are You Smarter Than a 5th Grader? Philippines Challenge',
+    description:
+      '180 Filipino heritage questions across 10 Philippine categories—scaling from Very Easy Grade 1 symbols & food to Extreme Grade 6 history, treaties, law, and endemic wildlife.',
+    mode: 'smarter_5th_grader',
+    createdAt: '2026-01-21T08:10:00.000Z',
+    updatedAt: '2026-01-21T08:10:00.000Z',
+    isBuiltIn: true,
+    smarter5th: {
+      settings: {
+        pack: 'philippines',
+        answerTimerSec: 22,
+        finalTimerSec: 28,
+      },
+      customQuestions: [],
+    },
+  },
+  {
+    id: 'builtin_mafia_noir',
+    title: 'Midnight Syndicate: Mafia Noir',
+    description:
+      'Classic social deduction with AI Voice Moderator! Secretly deal Mafia, Doctor, Detective, Vigilante, and Jester roles for 5 to 20+ players over live Night & Day voting rounds.',
+    mode: 'mafia_werewolf',
+    createdAt: '2026-01-22T08:00:00.000Z',
+    updatedAt: '2026-01-22T08:00:00.000Z',
+    isBuiltIn: true,
+    mafiaWerewolf: {
+      settings: {
+        ...DEFAULT_MAFIA_SETTINGS,
+        theme: 'mafia',
+      },
+    },
+  },
+  {
+    id: 'builtin_werewolf_village',
+    title: 'Full Moon Over Ravenbrook: Werewolf',
+    description:
+      'Moonlit village deduction with AI Voice Narration! Wake Werewolves, Bodyguard, Seer, Hunter, and Tanner under the full moon and unmask the pack during Day Town Hall.',
+    mode: 'mafia_werewolf',
+    createdAt: '2026-01-22T08:05:00.000Z',
+    updatedAt: '2026-01-22T08:05:00.000Z',
+    isBuiltIn: true,
+    mafiaWerewolf: {
+      settings: {
+        ...DEFAULT_MAFIA_SETTINGS,
+        theme: 'werewolf',
+      },
     },
   },
 ];
@@ -742,12 +812,54 @@ function ensureDbFile(): DatabaseSchema {
         if (idx !== -1 && mergedGames[idx].title === 'Philippine & World Millionaire Hot Seat') {
           mergedGames[idx] = { ...mergedGames[idx], title: b.title };
         }
+      } else if (b.id === 'builtin_smarter_5th_grader') {
+        const idx = mergedGames.findIndex((g) => g.id === b.id);
+        if (idx !== -1) {
+          mergedGames[idx] = {
+            ...mergedGames[idx],
+            description: b.description,
+            smarter5th: {
+              settings: {
+                pack: 'classroom',
+                answerTimerSec: mergedGames[idx].smarter5th?.settings?.answerTimerSec || 20,
+                finalTimerSec: mergedGames[idx].smarter5th?.settings?.finalTimerSec || 25,
+              },
+              customQuestions: mergedGames[idx].smarter5th?.customQuestions || [],
+            },
+          };
+        }
+      } else if (b.id === 'builtin_floor_ultimate') {
+        const idx = mergedGames.findIndex((g) => g.id === b.id);
+        if (idx !== -1 && mergedGames[idx].theFloor) {
+          const existingCats = mergedGames[idx].theFloor!.categories || [];
+          const presetIds = new Set(FLOOR_PRESET_CATEGORIES.map((c) => c.id));
+          const customCats = existingCats.filter(
+            (c) =>
+              !presetIds.has(c.id) &&
+              !c.id.startsWith('preset_floor_') &&
+              !c.id.startsWith('fl_cat_')
+          );
+          mergedGames[idx] = {
+            ...mergedGames[idx],
+            title:
+              mergedGames[idx].title === 'The Floor: 12-Category Arena Showdown'
+                ? b.title
+                : mergedGames[idx].title,
+            description: b.description,
+            theFloor: {
+              ...mergedGames[idx].theFloor!,
+              categories: [...FLOOR_PRESET_CATEGORIES, ...customCats],
+            },
+          };
+        }
       }
     }
-    return {
+    const migrated: DatabaseSchema = {
       games: mergedGames,
       history: Array.isArray(parsed.history) ? parsed.history : [],
     };
+    fs.writeFileSync(DB_FILE, JSON.stringify(migrated, null, 2), 'utf8');
+    return migrated;
   } catch {
     return { games: BUILTIN_GAMES, history: [] };
   }

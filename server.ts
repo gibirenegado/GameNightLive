@@ -1,4 +1,5 @@
 import 'dotenv/config';
+import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import crypto from 'crypto';
@@ -52,6 +53,7 @@ import {
   generateTheFloorGame,
   generateTheFloorSingleCategory,
 } from './server/gemini.ts';
+import { handleFloorPhotoRequest } from './server/floorPhotoService.ts';
 import {
   buildDondPublicView,
   clearDondTimers,
@@ -74,6 +76,17 @@ import {
   type InternalSmarter5thRuntime,
   type Smarter5thSessionAdapter,
 } from './server/smarter5thEngine.ts';
+import {
+  buildMafiaPublicView,
+  clearMafiaTimers,
+  createMafiaRuntime,
+  ensureMafiaPlayerInit,
+  handleMafiaHostAction,
+  handleMafiaPlayerAction,
+  startMafiaGame,
+  type InternalMafiaRuntime,
+  type MafiaSessionAdapter,
+} from './server/mafiaEngine.ts';
 
 interface InternalClueRecord extends JeopardyClue {
   categoryId: string;
@@ -293,6 +306,7 @@ interface InternalSession {
   bingo?: InternalBingoRuntime;
   dealOrNoDeal?: InternalDondRuntime;
   smarter5th?: InternalSmarter5thRuntime;
+  mafiaWerewolf?: InternalMafiaRuntime;
   howToPlaySync: {
     open: boolean;
     playing: boolean;
@@ -351,6 +365,7 @@ function clearSessionTimer(session: InternalSession) {
   }
   clearDondTimers(session.dealOrNoDeal);
   clearSmarter5thTimers(session.smarter5th);
+  clearMafiaTimers(session.mafiaWerewolf);
 }
 
 function makeDondAdapter(session: InternalSession): DondSessionAdapter {
@@ -391,6 +406,29 @@ function makeSmarter5thAdapter(session: InternalSession): Smarter5thSessionAdapt
     },
     set smarter5th(next) {
       session.smarter5th = next;
+    },
+    triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
+    broadcast: () => broadcastSession(session),
+    sendToPlayer: (pid, payload) => sendToPlayer(session, pid, payload),
+    recordHistory: () => recordMatchToHistory(session),
+  };
+}
+
+function makeMafiaAdapter(session: InternalSession): MafiaSessionAdapter {
+  return {
+    pin: session.pin,
+    get phase() {
+      return session.phase;
+    },
+    set phase(next) {
+      session.phase = next;
+    },
+    players: session.players,
+    get mafiaWerewolf() {
+      return session.mafiaWerewolf;
+    },
+    set mafiaWerewolf(next) {
+      session.mafiaWerewolf = next;
     },
     triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
     broadcast: () => broadcastSession(session),
@@ -773,6 +811,10 @@ function buildPublicView(
     ? buildSmarter5thPublicView(makeSmarter5thAdapter(session), viewerPlayerId, isHost)
     : undefined;
 
+  const mafiaWerewolfView = session.mafiaWerewolf
+    ? buildMafiaPublicView(makeMafiaAdapter(session), viewerPlayerId, isHost)
+    : undefined;
+
   return {
     pin: session.pin,
     gameId: session.gameId,
@@ -789,6 +831,7 @@ function buildPublicView(
     bingo: bingoView,
     dealOrNoDeal: dondView,
     smarter5th: smarter5thView,
+    mafiaWerewolf: mafiaWerewolfView,
     howToPlaySync: session.howToPlaySync,
     soundCue: session.soundCue,
     confettiNonce: session.confettiNonce,
@@ -805,7 +848,9 @@ function broadcastSession(session: InternalSession) {
     state: buildPublicView(session, true),
   });
   const hasPerPlayerState =
-    session.mode === 'deal_or_no_deal' || session.mode === 'smarter_5th_grader';
+    session.mode === 'deal_or_no_deal' ||
+    session.mode === 'smarter_5th_grader' ||
+    session.mode === 'mafia_werewolf';
   const publicPayload = hasPerPlayerState
     ? null
     : JSON.stringify({
@@ -1080,6 +1125,10 @@ function initSessionFromGame(game: GameTemplate): InternalSession {
 
   if (game.mode === 'smarter_5th_grader') {
     session.smarter5th = createSmarter5thRuntime(game.smarter5th);
+  }
+
+  if (game.mode === 'mafia_werewolf') {
+    session.mafiaWerewolf = createMafiaRuntime(game.mafiaWerewolf);
   }
 
   sessions.set(pin, session);
@@ -1576,18 +1625,21 @@ function handleFeudTimerTimeout(session: InternalSession) {
 
 async function startServer() {
   const app = express();
+  app.set('trust proxy', 1);
   const port = Number(process.env.PORT || 3000);
 
+  const normalizeOrigin = (val: string) => val.trim().replace(/\/+$/, '');
   const corsOriginEnv = (process.env.CORS_ORIGIN || '').trim();
   const allowedOrigins = corsOriginEnv
-    ? corsOriginEnv.split(',').map((o) => o.trim()).filter(Boolean)
+    ? corsOriginEnv.split(',').map(normalizeOrigin).filter(Boolean)
     : [];
 
   app.use(
     cors({
       origin: (origin, cb) => {
         if (!origin) return cb(null, true);
-        if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        const normalized = normalizeOrigin(origin);
+        if (allowedOrigins.length === 0 || allowedOrigins.includes(normalized)) {
           return cb(null, true);
         }
         return cb(new Error('CORS origin not allowed'));
@@ -1595,7 +1647,7 @@ async function startServer() {
       credentials: true,
     })
   );
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -1604,6 +1656,8 @@ async function startServer() {
       activeSessions: sessions.size,
     });
   });
+
+  app.get('/api/floor-photo', handleFloorPhotoRequest);
 
   app.get('/api/games', (_req, res) => {
     res.json({ games: listGames() });
@@ -1644,6 +1698,7 @@ async function startServer() {
       bingo: body.bingo,
       dealOrNoDeal: body.dealOrNoDeal,
       smarter5th: body.smarter5th,
+      mafiaWerewolf: body.mafiaWerewolf,
     });
     res.status(201).json({ game: sanitizeGameForClient(created) });
   });
@@ -1681,6 +1736,7 @@ async function startServer() {
       bingo: body.bingo,
       dealOrNoDeal: body.dealOrNoDeal,
       smarter5th: body.smarter5th,
+      mafiaWerewolf: body.mafiaWerewolf,
       lockPin: body.lockPin,
       removeLockPin: body.removeLockPin,
     });
@@ -1836,10 +1892,21 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(process.cwd(), 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
+    const indexHtmlPath = path.join(distPath, 'index.html');
+    if (fs.existsSync(indexHtmlPath)) {
+      app.use(express.static(distPath));
+      app.get('*', (_req, res) => {
+        res.sendFile(indexHtmlPath);
+      });
+    } else {
+      app.get('/', (_req, res) => {
+        res.json({
+          ok: true,
+          service: 'Game Night Live API & WebSocket Server',
+          health: '/api/health',
+        });
+      });
+    }
   }
 
   const server = http.createServer(app);
@@ -1918,6 +1985,9 @@ async function startServer() {
           }
           if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
             ensureSmarter5thPlayerInit(makeSmarter5thAdapter(session), player);
+          }
+          if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+            ensureMafiaPlayerInit(makeMafiaAdapter(session), player);
           }
           assignedPlayerId = player.id;
         }
@@ -2535,6 +2605,14 @@ async function startServer() {
         return;
       }
 
+      // Player Mafia & Werewolf actions
+      if (conn.role === 'player' && conn.playerId && session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+        if (handleMafiaPlayerAction(makeMafiaAdapter(session), conn.playerId, type, msg)) {
+          return;
+        }
+        return;
+      }
+
       // All remaining actions require host role
       if (conn.role !== 'host') return;
 
@@ -2546,6 +2624,12 @@ async function startServer() {
 
       if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
         if (handleSmarter5thHostAction(makeSmarter5thAdapter(session), type, msg)) {
+          return;
+        }
+      }
+
+      if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+        if (handleMafiaHostAction(makeMafiaAdapter(session), type, msg)) {
           return;
         }
       }
@@ -2566,6 +2650,9 @@ async function startServer() {
           const playerId = String(msg.playerId || '');
           session.players = session.players.filter((p) => p.id !== playerId);
           session.bingo?.playerCards.delete(playerId);
+          if (session.mafiaWerewolf && session.phase === 'lobby') {
+            delete session.mafiaWerewolf.playerStates[playerId];
+          }
           const conns = sessionClients.get(session.pin);
           if (conns) {
             for (const c of conns) {
@@ -2608,6 +2695,9 @@ async function startServer() {
             }
             if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
               ensureSmarter5thPlayerInit(makeSmarter5thAdapter(session), newPlayer);
+            }
+            if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+              ensureMafiaPlayerInit(makeMafiaAdapter(session), newPlayer);
             }
           }
           broadcastSession(session);
@@ -2705,6 +2795,9 @@ async function startServer() {
             break;
           } else if (session.mode === 'smarter_5th_grader' && session.smarter5th) {
             startSmarter5thGame(makeSmarter5thAdapter(session));
+            break;
+          } else if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+            startMafiaGame(makeMafiaAdapter(session));
             break;
           }
           broadcastSession(session);
@@ -3651,15 +3744,23 @@ async function startServer() {
             id: `live_flcat_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`,
             title: title.slice(0, 48),
             categoryType,
-            items: rawItems.map((it, idx) => ({
-              id: it.id || `live_flit_${Date.now().toString(36)}_${idx}`,
-              promptType: it.promptType || 'visual_card',
-              visualCode: it.visualCode || categoryType,
-              imageUrl: it.imageUrl,
-              prompt: String(it.prompt || '').trim(),
-              hint: it.hint ? String(it.hint).trim() : '',
-              answer: String(it.answer || '').trim(),
-            })).filter((it) => it.prompt && it.answer),
+            items: rawItems
+              .map((it, idx) => {
+                const img = it.imageUrl ? String(it.imageUrl).trim() : undefined;
+                const vCode = it.visualCode ? String(it.visualCode).trim() : categoryType;
+                const ans = String(it.answer || '').trim();
+                const pr = String(it.prompt || '').trim();
+                return {
+                  id: it.id || `live_flit_${Date.now().toString(36)}_${idx}`,
+                  promptType: it.promptType || (img ? 'image' : 'visual_card'),
+                  visualCode: vCode,
+                  imageUrl: img,
+                  prompt: pr || (img || vCode ? 'Picture prompt' : ''),
+                  hint: it.hint ? String(it.hint).trim() : '',
+                  answer: ans,
+                };
+              })
+              .filter((it) => Boolean(it.answer && (it.imageUrl || it.visualCode || it.prompt))),
             ownerPlayerId: null,
             ownerName: null,
             conquered: false,

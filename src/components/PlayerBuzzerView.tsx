@@ -27,6 +27,7 @@ import { FloorVisualPrompt } from './FloorVisualPrompt';
 import { PlayerBingoView, type BingoPlayerNotice } from './PlayerBingoView';
 import { PlayerDealOrNoDealView } from './PlayerDealOrNoDealView';
 import { PlayerSmarter5thView } from './PlayerSmarter5thView';
+import { PlayerMafiaView } from './PlayerMafiaView';
 
 interface PlayerBuzzerViewProps {
   session: LiveSessionState;
@@ -60,6 +61,21 @@ interface PlayerBuzzerViewProps {
   onSmarterVoteCategory?: (tileId: string) => void;
   onSmarterUseCheat?: () => void;
   onSmarterSubmitAnswer?: (optionIndex: number) => void;
+  onMafiaReady?: () => void;
+  onMafiaNightAction?: (payload: {
+    actionType:
+      | 'mafia_select'
+      | 'mafia_confirm'
+      | 'doctor_protect'
+      | 'detective_inspect'
+      | 'detective_done'
+      | 'vigilante_shot'
+      | 'hunter_revenge';
+    targetPlayerId?: string;
+    holdFire?: boolean;
+  }) => void;
+  onMafiaSkipToVote?: () => void;
+  onMafiaCastVote?: (targetPlayerId: string) => void;
   onLeaveSession: () => void;
 }
 
@@ -97,6 +113,10 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
   onSmarterVoteCategory,
   onSmarterUseCheat,
   onSmarterSubmitAnswer,
+  onMafiaReady,
+  onMafiaNightAction,
+  onMafiaSkipToVote,
+  onMafiaCastVote,
   onLeaveSession,
 }) => {
   const me = session.players.find((p) => p.id === playerId);
@@ -112,6 +132,21 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
   useEffect(() => {
     setFmInput('');
   }, [fmActiveIdx, fmPhase]);
+
+  // Dedicated Mafia & Werewolf Phone View
+  if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
+    return (
+      <PlayerMafiaView
+        session={session}
+        playerId={playerId}
+        onReady={() => onMafiaReady?.()}
+        onNightAction={(payload) => onMafiaNightAction?.(payload)}
+        onSkipToVote={() => onMafiaSkipToVote?.()}
+        onCastVote={(target) => onMafiaCastVote?.(target)}
+        onLeaveSession={onLeaveSession}
+      />
+    );
+  }
 
   // Dedicated Are You Smarter Than a 5th Grader? Phone View
   if (session.mode === 'smarter_5th_grader' && session.smarter5th) {

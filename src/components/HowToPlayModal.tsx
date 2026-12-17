@@ -7,6 +7,7 @@ import {
   Crown,
   GraduationCap,
   HelpCircle,
+  Moon,
   Pause,
   Play,
   RotateCcw,
@@ -40,7 +41,8 @@ interface SlideScene {
     | 'floor'
     | 'bingo'
     | 'dond'
-    | 'smarter5th';
+    | 'smarter5th'
+    | 'mafia';
 }
 
 const JEOPARDY_SCENES: SlideScene[] = [
@@ -212,13 +214,13 @@ const THE_FLOOR_SCENES: SlideScene[] = [
   {
     id: 'fl1',
     title: 'Claim Territory on The Floor',
-    subtitle: 'Host Enters Player Names — No Phones Needed',
+    subtitle: 'Host Enters Player Names — Pure Picture Duels',
     bullets: [
       'Host enters contestant names right before starting—no QR code or phone buzzer needed.',
-      'Duel across 12+ category squares like Flags, Food, and Landmarks with a changeable 45s clock.',
+      'Duel across 12+ picture categories like Flags, Food, Animals, Landmarks, and Objects.',
     ],
     narration:
-      'Welcome to The Floor on Game Night Live! No phones are needed—the host simply types the player names, then contestants duel face to face across visual and clue categories.',
+      'Welcome to The Floor on Game Night Live! Contestants duel face to face across pure picture categories—no reading required, just look at the picture and say what it is!',
     durationMs: 8000,
     icon: 'floor',
   },
@@ -227,24 +229,24 @@ const THE_FLOOR_SCENES: SlideScene[] = [
     title: 'Dual 45-Second Clocks',
     subtitle: 'Alternate Turns on Every Correct Answer',
     bullets: [
-      'Player A starts with 45 seconds ticking down while identifying the on-screen visual prompt.',
-      'As soon as you answer correctly, your clock pauses and your opponent’s clock starts immediately!',
+      'Player A starts with 45 seconds ticking down while naming the on-screen picture.',
+      'As soon as you say what the picture is correctly, your clock pauses and your opponent’s clock starts!',
     ],
     narration:
-      'Both duelists begin with a forty-five second clock. Identify the prompt aloud—once correct, your clock stops and play immediately switches to your opponent.',
+      'Both duelists begin with a forty-five second clock. Say what the picture shows aloud—once correct, your clock stops and play immediately switches to your opponent.',
     durationMs: 8500,
     icon: 'buzz',
   },
   {
     id: 'fl3',
     title: 'Pass Costs a 3-Second Penalty',
-    subtitle: 'Skip Tough Prompts at Your Own Risk',
+    subtitle: 'Skip Tough Pictures at Your Own Risk',
     bullets: [
-      'Stumped on a prompt? Say Pass or tap Pass on your phone to skip to a fresh item.',
-      'Passing deducts 3 seconds directly from your active clock, and you keep the turn until you solve one!',
+      'Stumped on a picture? Say Pass or tap Pass on your phone to reveal the next picture.',
+      'Passing deducts 3 seconds directly from your active clock, and you keep the turn until you name one!',
     ],
     narration:
-      'Stumped on a visual prompt? You can pass to reveal the next card, but every pass costs a three-second penalty on your clock while keeping the turn on you.',
+      'Stumped on a picture? You can pass to reveal the next picture, but every pass costs a three-second penalty on your clock while keeping the turn on you.',
     durationMs: 8500,
     icon: 'jeopardy',
   },
@@ -428,6 +430,61 @@ const SMARTER_5TH_SCENES: SlideScene[] = [
   },
 ];
 
+const MAFIA_SCENES: SlideScene[] = [
+  {
+    id: 'mw1',
+    title: 'Join Lobby & Deal Secret Roles',
+    subtitle: '5–20+ Players · Mafia Noir or Werewolf Village',
+    bullets: [
+      'Host picks Mafia or Werewolf theme and toggles Doctor, Detective, Vigilante, and Jester.',
+      'Each phone shows a Tap to Reveal card—Mafia teammates privately see each other!',
+    ],
+    narration:
+      'Welcome to Mafia and Werewolf on Game Night Live! The host configures special roles and deals hidden identity cards straight to each player phone, while fellow Mafia teammates privately see who is on their team.',
+    durationMs: 9500,
+    icon: 'mafia',
+  },
+  {
+    id: 'mw2',
+    title: 'AI Voice Night Phase',
+    subtitle: 'Sequential Eyes-Closed Turns on Your Phone',
+    bullets: [
+      'The AI voice moderator guides Sleep, Mafia consensus target, Doctor save, Detective check, and Vigilante shot.',
+      'Only active waking roles unlock their phones while sleeping players stay on a dark Eyes Closed screen.',
+    ],
+    narration:
+      'When night falls, the AI voice moderator instructs everyone to close their eyes and calls each waking role in turn—letting Mafia coordinate a hit, the Doctor heal, and the Detective secretly inspect alignment.',
+    durationMs: 10000,
+    icon: 'join',
+  },
+  {
+    id: 'mw3',
+    title: 'Morning Report & Day Discussion',
+    subtitle: 'Debate Alibis or Vote to Skip Timer',
+    bullets: [
+      'The morning screen reveals who was eliminated overnight—or announces someone was saved!',
+      'Debate live in the room while the discussion timer runs, or reach a 50% majority Skip-to-Vote.',
+    ],
+    narration:
+      'At dawn, the stage reveals whether someone perished in the night or survived thanks to a save. Players debate in person and can vote on their phones to jump straight to elimination ballots.',
+    durationMs: 9500,
+    icon: 'buzz',
+  },
+  {
+    id: 'mw4',
+    title: 'Secret Ballot, Runoffs & Victory',
+    subtitle: 'Town vs. Mafia vs. Jester Finale',
+    bullets: [
+      'Cast secret ballots on your phone—tied votes trigger an automatic Runoff Vote or No Elimination.',
+      'Town wins by eliminating all Mafia; Mafia wins at parity; Jester wins immediately if voted out!',
+    ],
+    narration:
+      'Everyone votes secretly on their phones with live public tallies revealed after ballots lock. Watch out for the Jester, who steals an instant solo victory if the town votes them out!',
+    durationMs: 9500,
+    icon: 'podium',
+  },
+];
+
 function selectFemaleEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
   if (english.length === 0) return null;
@@ -503,7 +560,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
                 ? DOND_SCENES
                 : selectedMode === 'smarter_5th_grader'
                   ? SMARTER_5TH_SCENES
-                  : JEOPARDY_SCENES,
+                  : selectedMode === 'mafia_werewolf'
+                    ? MAFIA_SCENES
+                    : JEOPARDY_SCENES,
     [selectedMode]
   );
 
@@ -883,6 +942,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
         return <Briefcase className="h-14 w-14 text-amber-300" />;
       case 'smarter5th':
         return <GraduationCap className="h-14 w-14 text-emerald-300" />;
+      case 'mafia':
+        return <Moon className="h-14 w-14 text-rose-300" />;
     }
   };
 
@@ -995,6 +1056,20 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
                   }`}
                 >
                   5th Grader?
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode('mafia_werewolf');
+                    jumpToSlide(0);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selectedMode === 'mafia_werewolf'
+                      ? 'bg-rose-500 text-white'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Mafia &amp; Werewolf
                 </button>
               </div>
             )}

@@ -10,6 +10,7 @@ import {
   HelpCircle,
   Layers,
   Lock,
+  Moon,
   Play,
   Plus,
   Search,
@@ -22,6 +23,7 @@ import {
 import type { GameMode, GameTemplate, MatchHistoryRecord } from '../types';
 import { BINGO_VARIANTS, getBingoPatternMeta } from '../utils/bingo';
 import { DOND_VARIANTS } from '../utils/dond';
+import { SMARTER_5TH_PACK_META } from '../data/smarterThan5thGraderQuestions';
 import { formatPeso, formatPoints } from '../utils/format';
 
 interface LibraryViewProps {
@@ -80,7 +82,7 @@ const GAME_DASHBOARD_META: Record<
   },
   the_floor: {
     label: 'The Floor',
-    subtitle: 'Organize category tiles, visual prompts, custom duel clocks, or generate fresh duel categories.',
+    subtitle: 'Organize picture categories, upload custom images, adjust duel clocks, or generate fresh picture categories.',
     createLabel: 'New The Floor Arena',
     accentText: 'text-cyan-300',
     accentBorder: 'border-cyan-400/30',
@@ -110,12 +112,22 @@ const GAME_DASHBOARD_META: Record<
   smarter_5th_grader: {
     label: 'Are You Smarter Than a 5th Grader?',
     subtitle:
-      'Host Grades 1–5 Sudden Death classroom boards with 24 elementary subcategories, 1x private Cheat lifeline, and the 500-pt 6th Grade Final.',
-    createLabel: 'New Classroom Show',
+      'Host Classroom, Agriculture, or Philippines challenges across Grades 1–5 (with 4-category live phone voting) and the 500-pt 6th Grade Final.',
+    createLabel: 'New Challenge Show',
     accentText: 'text-emerald-300',
     accentBorder: 'border-emerald-400/30',
     supportsAi: false,
     icon: GraduationCap,
+  },
+  mafia_werewolf: {
+    label: 'Mafia & Werewolf',
+    subtitle:
+      'Configure Mafia Noir or Werewolf Village decks, AI voice narration, Doctor/Detective/Vigilante/Jester roles, and Day/Night timers.',
+    createLabel: 'New Mafia / Werewolf Setup',
+    accentText: 'text-rose-300',
+    accentBorder: 'border-rose-500/30',
+    supportsAi: false,
+    icon: Moon,
   },
 };
 
@@ -249,12 +261,12 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
                 ? 'Top Recorded Score'
                 : 'Top Recorded Prize'}
             </p>
             <p className="mt-1.5 font-mono-num text-3xl font-black text-emerald-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader'
+              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
                 ? formatPoints(topPrize)
                 : formatPeso(topPrize)}
             </p>
@@ -263,7 +275,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 ? 'Highest single match team score'
                 : mode === 'smarter_5th_grader'
                   ? 'Highest single match classroom score'
-                  : 'Highest single match payout'}
+                  : mode === 'mafia_werewolf'
+                    ? 'Highest single match survivor score'
+                    : 'Highest single match payout'}
             </p>
           </div>
           <Trophy className="h-8 w-8 text-amber-400/70 shrink-0" />
@@ -373,9 +387,20 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 : 2000000;
               metaSummary = `${vMeta.shortName} · 26 Cases · Top ${formatPeso(topCash)}`;
             } else if (game.mode === 'smarter_5th_grader') {
-              metaSummary = `Grades 1–5 + 6th Final · ${
+              const packId = game.smarter5th?.settings.pack || 'classroom';
+              const packMeta =
+                SMARTER_5TH_PACK_META[packId] || SMARTER_5TH_PACK_META.classroom;
+              metaSummary = `${packMeta.shortLabel} · ${packMeta.questionCount} Qs · ${
                 game.smarter5th?.settings.answerTimerSec || 20
               }s Timer`;
+            } else if (game.mode === 'mafia_werewolf') {
+              const ms = game.mafiaWerewolf?.settings;
+              const themeLabel = ms?.theme === 'werewolf' ? 'Werewolf Village' : 'Mafia Noir';
+              const evilLabel =
+                ms?.mafiaCount && ms.mafiaCount > 0 ? `${ms.mafiaCount} Evil` : 'Auto Evil';
+              metaSummary = `${themeLabel} · ${evilLabel} · ${Math.round(
+                (ms?.discussionTimerSec || 180) / 60
+              )}m Day`;
             }
 
             return (
