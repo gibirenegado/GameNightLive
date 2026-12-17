@@ -195,7 +195,7 @@ Because **Vercel** hosts static/serverless websites (which cannot keep long-live
 4. Open the **Environment** tab and add:
    | Key | Value |
    | --- | --- |
-   | `NODE_VERSION` | `22.18.0` |
+   | `NODE_VERSION` | `22` |
    | `NODE_ENV` | `production` |
    | `GEMINI_API_KEY` | *(Optional)* Your Gemini API key for AI game generation |
    | `ADMIN_PINCODE` | *(Optional)* Custom 4-digit admin PIN (defaults to `9611`) |
