@@ -40,9 +40,13 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
     if (!mafiaState || !isHost || spokenMafiaGameOverRef.current) return;
     if (mafiaState.settings.voiceModeratorEnabled && mafiaState.narration?.text) {
       spokenMafiaGameOverRef.current = true;
-      soundEngine.speakMafiaNarration(mafiaState.narration.text, mafiaState.settings.theme);
+      soundEngine.speakMafiaNarration(mafiaState.narration.text, mafiaState.settings.theme, {
+        delayMs: mafiaState.narration.cueDelayMs ?? 1100,
+        rate: mafiaState.settings.voiceRate,
+        dedupeKey: `${session.pin}:${mafiaState.narration.nonce}`,
+      });
     }
-  }, [mafiaState, isHost]);
+  }, [mafiaState, isHost, session.pin]);
 
   if (mafiaState) {
     const theme = mafiaState.settings.theme;

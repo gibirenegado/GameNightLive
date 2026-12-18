@@ -1,13 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   Gavel,
   Moon,
+  Pause,
+  Play,
   RotateCcw,
   Shield,
   Skull,
+  SlidersHorizontal,
   Sparkles,
   Sun,
   Users,
@@ -15,7 +19,7 @@ import {
   VolumeX,
   Vote,
 } from 'lucide-react';
-import type { LiveSessionState } from '../types';
+import type { LiveSessionState, MafiaSettings } from '../types';
 import { getMafiaFactionNames, getMafiaRolePresentation } from '../utils/mafia';
 import { soundEngine } from '../utils/sound';
 import { CountdownBadge } from './CountdownBadge';
@@ -30,6 +34,8 @@ interface MafiaWerewolfArenaProps {
   onStartDiscussion?: () => void;
   onStartVoting?: () => void;
   onCloseVoting?: () => void;
+  onUpdateSettings?: (settings: Partial<MafiaSettings>) => void;
+  onAdjustTimer?: (action: 'pause' | 'resume' | 'add_sec', deltaSec?: number) => void;
   onPlayAgain?: () => void;
   onEndGame?: () => void;
 }
@@ -43,12 +49,15 @@ export const MafiaWerewolfArena: React.FC<MafiaWerewolfArenaProps> = ({
   onStartDiscussion,
   onStartVoting,
   onCloseVoting,
+  onUpdateSettings,
+  onAdjustTimer,
   onPlayAgain,
   onEndGame,
 }) => {
   const m = session.mafiaWerewolf;
   const [voiceMuted, setVoiceMuted] = useState(isProjector);
   const [showModeratorKey, setShowModeratorKey] = useState(false);
+  const [showTimerSettings, setShowTimerSettings] = useState(false);
   const lastSpokenNonce = useRef<number>(0);
 
   useEffect(() => {
@@ -56,9 +65,22 @@ export const MafiaWerewolfArena: React.FC<MafiaWerewolfArenaProps> = ({
     if (!m.settings.voiceModeratorEnabled) return;
     if (m.narration.nonce > lastSpokenNonce.current) {
       lastSpokenNonce.current = m.narration.nonce;
-      soundEngine.speakMafiaNarration(m.narration.text, m.theme);
+      soundEngine.speakMafiaNarration(m.narration.text, m.theme, {
+        delayMs: m.narration.cueDelayMs ?? 80,
+        rate: m.settings.voiceRate,
+        dedupeKey: `${session.pin}:${m.narration.nonce}`,
+      });
     }
-  }, [m?.narration?.nonce, m?.narration?.text, m?.settings.voiceModeratorEnabled, m?.theme, voiceMuted]);
+  }, [
+    m?.narration?.nonce,
+    m?.narration?.text,
+    m?.narration?.cueDelayMs,
+    m?.settings.voiceModeratorEnabled,
+    m?.settings.voiceRate,
+    m?.theme,
+    session.pin,
+    voiceMuted,
+  ]);
 
   if (!m) return null;
 
@@ -162,16 +184,78 @@ export const MafiaWerewolfArena: React.FC<MafiaWerewolfArenaProps> = ({
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            {m.timerEndsAt && <CountdownBadge timerEndsAt={m.timerEndsAt} />}
+          <div className="flex flex-wrap items-center gap-2">
+            {(m.timerEndsAt || m.timerPaused) && (
+              <div className="flex items-center gap-1.5">
+                <CountdownBadge
+                  timerEndsAt={m.timerEndsAt}
+                  pausedSecondsLeft={m.timerPausedRemainingSec ?? null}
+                />
+                {isHost && onAdjustTimer && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => onAdjustTimer(m.timerPaused ? 'resume' : 'pause')}
+                      className="rounded-lg border border-slate-700 bg-slate-900/90 p-2 text-slate-200 hover:bg-slate-800 cursor-pointer"
+                      title={m.timerPaused ? 'Resume Timer' : 'Pause Timer'}
+                      aria-label={m.timerPaused ? 'Resume Timer' : 'Pause Timer'}
+                    >
+                      {m.timerPaused ? (
+                        <Play className="h-3.5 w-3.5 text-emerald-400" />
+                      ) : (
+                        <Pause className="h-3.5 w-3.5 text-amber-300" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAdjustTimer('add_sec', -15)}
+                      className="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-2 font-mono-num text-xs font-bold text-slate-200 hover:bg-slate-800 cursor-pointer"
+                      title="Subtract 15 seconds"
+                    >
+                      -15s
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onAdjustTimer('add_sec', 30)}
+                      className="rounded-lg border border-slate-700 bg-slate-900/90 px-2.5 py-2 font-mono-num text-xs font-bold text-amber-300 hover:bg-slate-800 cursor-pointer"
+                      title="Add 30 seconds"
+                    >
+                      +30s
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {isHost && onUpdateSettings && (
+              <button
+                type="button"
+                onClick={() => setShowTimerSettings((prev) => !prev)}
+                className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                  showTimerSettings
+                    ? 'border-sky-400/60 bg-sky-500/20 text-sky-200'
+                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:bg-slate-800'
+                }`}
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-sky-300" />
+                Timers
+              </button>
+            )}
 
             <button
               type="button"
               onClick={() => {
                 const next = !voiceMuted;
                 setVoiceMuted(next);
-                if (next) soundEngine.stopSpeech();
-                else if (m.narration) soundEngine.speakMafiaNarration(m.narration.text, m.theme);
+                if (next) {
+                  soundEngine.stopSpeech();
+                } else if (m.narration) {
+                  soundEngine.speakMafiaNarration(m.narration.text, m.theme, {
+                    delayMs: 80,
+                    rate: m.settings.voiceRate,
+                    force: true,
+                  });
+                }
               }}
               className={`flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
                 !voiceMuted
@@ -190,7 +274,13 @@ export const MafiaWerewolfArena: React.FC<MafiaWerewolfArenaProps> = ({
             {m.narration && !voiceMuted && (
               <button
                 type="button"
-                onClick={() => soundEngine.speakMafiaNarration(m.narration!.text, m.theme)}
+                onClick={() =>
+                  soundEngine.speakMafiaNarration(m.narration!.text, m.theme, {
+                    delayMs: 80,
+                    rate: m.settings.voiceRate,
+                    force: true,
+                  })
+                }
                 className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                 title="Replay AI Moderator Line"
               >
@@ -210,6 +300,185 @@ export const MafiaWerewolfArena: React.FC<MafiaWerewolfArenaProps> = ({
             )}
           </div>
         </div>
+
+        {/* Host Live Phase Timers & Voice Speed Panel */}
+        {isHost && showTimerSettings && onUpdateSettings && (
+          <div className="rounded-xl border border-sky-500/35 bg-slate-950/95 p-4 sm:p-5 space-y-3 shadow-xl">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4 text-sky-400" />
+                <h3 className="font-display text-sm font-bold text-white">
+                  Adjust Phase Timers &amp; Voice Pace
+                </h3>
+              </div>
+              <span className="text-[11px] text-slate-400">
+                Updates apply immediately to the active phase &amp; upcoming rounds
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Night Fall (Close Eyes)</span>
+                <select
+                  value={m.settings.nightSleepSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ nightSleepSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[4, 6, 7, 9, 12, 15].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Night Role Turn</span>
+                <select
+                  value={m.settings.nightActionTimeoutSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ nightActionTimeoutSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[10, 15, 20, 25, 30, 45, 60, 90].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Role Transition</span>
+                <select
+                  value={m.settings.nightTransitionSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ nightTransitionSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[2, 3, 4, 5, 7, 10].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Morning Reveal</span>
+                <select
+                  value={m.settings.morningRevealSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ morningRevealSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[5, 7, 9, 12, 15, 20].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Day Discussion</span>
+                <select
+                  value={m.settings.discussionTimerSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ discussionTimerSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  <option value={30}>30s</option>
+                  <option value={60}>1 min</option>
+                  <option value={90}>1m 30s</option>
+                  <option value={120}>2 min</option>
+                  <option value={180}>3 min</option>
+                  <option value={240}>4 min</option>
+                  <option value={300}>5 min</option>
+                  <option value={420}>7 min</option>
+                  <option value={600}>10 min</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Day Voting</span>
+                <select
+                  value={m.settings.votingTimerSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ votingTimerSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[15, 20, 30, 45, 60, 90, 120].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Tie Runoff Vote</span>
+                <select
+                  value={m.settings.runoffTimerSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ runoffTimerSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[15, 20, 30, 45, 60, 90].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Vote Reveal Pause</span>
+                <select
+                  value={m.settings.voteRevealSec}
+                  onChange={(e) =>
+                    onUpdateSettings({ voteRevealSec: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  {[5, 8, 10, 12, 15, 20].map((s) => (
+                    <option key={s} value={s}>{s}s</option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>AI Voice Speed</span>
+                <select
+                  value={m.settings.voiceRate}
+                  onChange={(e) =>
+                    onUpdateSettings({ voiceRate: Number(e.target.value) })
+                  }
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-white"
+                >
+                  <option value={0.78}>Slow Dramatic (0.78x)</option>
+                  <option value={0.9}>Normal Narrator (0.90x)</option>
+                  <option value={1.05}>Brisk Pace (1.05x)</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 text-[11px] text-slate-300">
+                <span>Server AI Script</span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateSettings({
+                      voiceModeratorEnabled: !m.settings.voiceModeratorEnabled,
+                    })
+                  }
+                  className={`w-full rounded-lg border px-2.5 py-1.5 text-xs font-semibold cursor-pointer ${
+                    m.settings.voiceModeratorEnabled
+                      ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                  }`}
+                >
+                  {m.settings.voiceModeratorEnabled ? 'Sync Enabled' : 'Disabled'}
+                </button>
+              </label>
+            </div>
+          </div>
+        )}
 
         {/* AI Moderator Subtitle Banner */}
         {m.narration && (

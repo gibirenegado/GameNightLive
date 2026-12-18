@@ -217,11 +217,17 @@ export interface MafiaSettings {
   enableVigilante: boolean;
   vigilanteMode: 'night_shot' | 'on_death';
   enableJester: boolean;
-  discussionTimerSec: number; // 60..300 (default 180)
-  nightActionTimeoutSec: number; // 15..45 (default 25)
-  votingTimerSec: number; // 30..90 (default 45)
+  discussionTimerSec: number; // 30..600 (default 180)
+  nightActionTimeoutSec: number; // 10..90 (default 25)
+  nightSleepSec: number; // 4..15 (default 7)
+  nightTransitionSec: number; // 2..10 (default 4)
+  morningRevealSec: number; // 5..20 (default 9)
+  votingTimerSec: number; // 15..180 (default 45)
+  runoffTimerSec: number; // 15..90 (default 30)
+  voteRevealSec: number; // 5..20 (default 10)
   tieRule: 'runoff' | 'no_elimination';
   voiceModeratorEnabled: boolean;
+  voiceRate: number; // 0.75..1.15 (default 0.90)
 }
 
 export interface GameTemplate {
@@ -831,6 +837,8 @@ export interface MafiaLiveState {
   pendingRevengeHunterName: string | null;
   timerEndsAt: number | null;
   timerDurationSec: number;
+  timerPaused?: boolean;
+  timerPausedRemainingSec?: number | null;
   players: MafiaPublicPlayerEntry[];
   readyCount: number;
   totalPlayers: number;
@@ -843,6 +851,7 @@ export interface MafiaLiveState {
     text: string;
     tone: 'night' | 'morning' | 'tension' | 'victory';
     timestamp: number;
+    cueDelayMs?: number;
   } | null;
   // Discussion & Voting public counters
   skipVotesCount: number;

@@ -50,6 +50,7 @@ export default function App() {
   // Library & History State
   const [games, setGames] = useState<GameTemplate[]>([]);
   const [gamesLoading, setGamesLoading] = useState(true);
+  const [gamesError, setGamesError] = useState<string | null>(null);
   const [history, setHistory] = useState<MatchHistoryRecord[]>([]);
   const [historyLoading, setHistoryLoading] = useState(true);
 
@@ -110,11 +111,14 @@ export default function App() {
 
   const fetchGames = useCallback(async () => {
     setGamesLoading(true);
+    setGamesError(null);
     try {
       const data = await apiFetch<{ games: GameTemplate[] }>('/api/games');
       setGames(data.games);
-    } catch {
-      // keep existing
+    } catch (err) {
+      setGamesError(
+        err instanceof Error ? err.message : 'Unable to load saved games from the backend.'
+      );
     } finally {
       setGamesLoading(false);
     }
@@ -156,10 +160,15 @@ export default function App() {
 
   useEffect(() => {
     if (!liveSession || liveSession.phase === 'game_over') {
-      soundEngine.stopMusic();
-      if (!liveSession || liveSession.mode !== 'mafia_werewolf') {
+      const keepMafiaVictorySpeech =
+        Boolean(liveSession && liveSession.mode === 'mafia_werewolf' && liveSession.phase === 'game_over');
+      soundEngine.stopMusic(keepMafiaVictorySpeech);
+      if (!keepMafiaVictorySpeech) {
         soundEngine.stopSpeech();
       }
+    }
+    if (liveSession?.phase === 'lobby' && liveSession.mode === 'mafia_werewolf') {
+      soundEngine.resetMafiaNarrationHistory();
     }
   }, [liveSession?.phase, liveSession]);
 
@@ -751,6 +760,8 @@ export default function App() {
             games={games}
             history={history}
             loading={gamesLoading}
+            error={gamesError}
+            onRetry={() => void fetchGames()}
             onChooseAnotherGame={() => setActiveTab('home')}
             onHostGame={handleHostGame}
             onCreateNew={(mode) =>
@@ -1233,6 +1244,12 @@ export default function App() {
                       onStartDiscussion={() => sendWs({ type: 'host:mafia_start_discussion' })}
                       onStartVoting={() => sendWs({ type: 'host:mafia_start_voting' })}
                       onCloseVoting={() => sendWs({ type: 'host:mafia_close_voting' })}
+                      onUpdateSettings={(settings) =>
+                        sendWs({ type: 'host:mafia_update_settings', settings })
+                      }
+                      onAdjustTimer={(action, deltaSec) =>
+                        sendWs({ type: 'host:mafia_adjust_timer', action, deltaSec })
+                      }
                       onPlayAgain={() => sendWs({ type: 'host:mafia_play_again' })}
                       onEndGame={() => sendWs({ type: 'host:end_game' })}
                     />

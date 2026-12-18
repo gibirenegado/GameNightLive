@@ -120,7 +120,12 @@ export const PlayerMafiaView: React.FC<PlayerMafiaViewProps> = ({
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
-          {m.timerEndsAt && <CountdownBadge timerEndsAt={m.timerEndsAt} />}
+          {(m.timerEndsAt || m.timerPaused) && (
+            <CountdownBadge
+              timerEndsAt={m.timerEndsAt}
+              pausedSecondsLeft={m.timerPausedRemainingSec ?? null}
+            />
+          )}
           {canRevealRoleInHud && (
             <button
               type="button"

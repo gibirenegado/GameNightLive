@@ -326,6 +326,22 @@ class GameAudioEngine {
   private bgmStep = 0;
   private currentMode: GameMode | null = null;
   private listeners = new Set<() => void>();
+  private speechDelayTimer: number | null = null;
+  private activeUtterance: SpeechSynthesisUtterance | null = null;
+  private lastSpokenMafiaKey: string | null = null;
+
+  constructor() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.addEventListener?.('voiceschanged', () => {
+          window.speechSynthesis.getVoices();
+        });
+      } catch {
+        // ignore environments without full speechSynthesis support
+      }
+    }
+  }
 
   private ensureContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -482,20 +498,31 @@ class GameAudioEngine {
     this.bgmTimer = window.setInterval(playStep, theme.stepMs);
   }
 
-  stopMusic() {
+  stopMusic(keepSpeech = false) {
     this.bgmPlaying = false;
     if (this.bgmTimer !== null) {
       window.clearInterval(this.bgmTimer);
       this.bgmTimer = null;
     }
-    this.stopSpeech();
+    if (!keepSpeech) {
+      this.stopSpeech();
+    }
     this.emit();
   }
 
   stopSpeech() {
+    if (this.speechDelayTimer !== null) {
+      window.clearTimeout(this.speechDelayTimer);
+      this.speechDelayTimer = null;
+    }
+    this.activeUtterance = null;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
+  }
+
+  resetMafiaNarrationHistory() {
+    this.lastSpokenMafiaKey = null;
   }
 
   speakBankerOffer(amountPeso: number) {
@@ -503,7 +530,13 @@ class GameAudioEngine {
       return;
     }
     const synth = window.speechSynthesis;
-    synth.cancel();
+    if (this.speechDelayTimer !== null) {
+      window.clearTimeout(this.speechDelayTimer);
+      this.speechDelayTimer = null;
+    }
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+    }
 
     const formatted = Math.round(amountPeso).toLocaleString('en-US');
     const utterance = new SpeechSynthesisUtterance(
@@ -527,22 +560,64 @@ class GameAudioEngine {
       utterance.voice = preferred;
     }
 
-    synth.speak(utterance);
+    this.activeUtterance = utterance;
+    utterance.onend = () => {
+      if (this.activeUtterance === utterance) this.activeUtterance = null;
+    };
+    utterance.onerror = () => {
+      if (this.activeUtterance === utterance) this.activeUtterance = null;
+    };
+
+    this.speechDelayTimer = window.setTimeout(() => {
+      this.speechDelayTimer = null;
+      if (this.muted) return;
+      try {
+        if (synth.paused) synth.resume();
+        synth.speak(utterance);
+      } catch {
+        // ignore speech failure
+      }
+    }, 80);
   }
 
-  speakMafiaNarration(text: string, theme: 'mafia' | 'werewolf' = 'mafia') {
+  speakMafiaNarration(
+    text: string,
+    theme: 'mafia' | 'werewolf' = 'mafia',
+    opts?: { delayMs?: number; rate?: number; dedupeKey?: string; force?: boolean }
+  ) {
     if (this.muted || typeof window === 'undefined' || !('speechSynthesis' in window)) {
       return;
     }
     const cleaned = text.trim();
     if (!cleaned) return;
+
+    if (!opts?.force && opts?.dedupeKey && this.lastSpokenMafiaKey === opts.dedupeKey) {
+      return;
+    }
+    if (opts?.dedupeKey) {
+      this.lastSpokenMafiaKey = opts.dedupeKey;
+    }
+
     const synth = window.speechSynthesis;
-    synth.cancel();
+    if (this.speechDelayTimer !== null) {
+      window.clearTimeout(this.speechDelayTimer);
+      this.speechDelayTimer = null;
+    }
+
+    const wasBusy = synth.speaking || synth.pending;
+    if (wasBusy) {
+      synth.cancel();
+    }
+
+    const targetRate =
+      typeof opts?.rate === 'number' && Number.isFinite(opts.rate)
+        ? Math.max(0.7, Math.min(1.2, opts.rate))
+        : 0.9;
 
     const utterance = new SpeechSynthesisUtterance(cleaned);
     utterance.lang = 'en-US';
     utterance.pitch = theme === 'werewolf' ? 0.68 : 0.76;
-    utterance.rate = 0.90;
+    utterance.rate = targetRate;
     utterance.volume = Math.min(1, this.masterVolume * 1.1);
 
     const voices = synth.getVoices();
@@ -556,7 +631,26 @@ class GameAudioEngine {
       utterance.voice = preferred;
     }
 
-    synth.speak(utterance);
+    this.activeUtterance = utterance;
+    utterance.onend = () => {
+      if (this.activeUtterance === utterance) this.activeUtterance = null;
+    };
+    utterance.onerror = () => {
+      if (this.activeUtterance === utterance) this.activeUtterance = null;
+    };
+
+    // Wait cleanly after audio cues and Chrome cancel() ticks so opening words never clip
+    const delayMs = Math.max(wasBusy ? 90 : 40, opts?.delayMs ?? 0);
+    this.speechDelayTimer = window.setTimeout(() => {
+      this.speechDelayTimer = null;
+      if (this.muted) return;
+      try {
+        if (synth.paused) synth.resume();
+        synth.speak(utterance);
+      } catch {
+        // ignore speech failure
+      }
+    }, delayMs);
   }
 
   private playToneAt(

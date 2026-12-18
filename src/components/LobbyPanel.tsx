@@ -829,86 +829,214 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                     </div>
 
                     {/* Timers & Voice Moderator */}
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      <label className="space-y-1 text-[11px] text-slate-400">
-                        <span>Day Discuss</span>
-                        <select
-                          value={mafiaSettings.discussionTimerSec}
-                          onChange={(e) =>
-                            onUpdateMafiaSettings({
-                              discussionTimerSec: Number(e.target.value),
-                            })
-                          }
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <option value={60}>1 min</option>
-                          <option value={120}>2 min</option>
-                          <option value={180}>3 min</option>
-                          <option value={240}>4 min</option>
-                          <option value={300}>5 min</option>
-                        </select>
-                      </label>
+                    <div className="space-y-2">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                        Phase Timers &amp; Voice Pace
+                      </p>
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Night Fall (Close Eyes)</span>
+                          <select
+                            value={mafiaSettings.nightSleepSec ?? 7}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                nightSleepSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[4, 6, 7, 9, 12, 15].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
 
-                      <label className="space-y-1 text-[11px] text-slate-400">
-                        <span>Night Timeout</span>
-                        <select
-                          value={mafiaSettings.nightActionTimeoutSec}
-                          onChange={(e) =>
-                            onUpdateMafiaSettings({
-                              nightActionTimeoutSec: Number(e.target.value),
-                            })
-                          }
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <option value={15}>15s</option>
-                          <option value={20}>20s</option>
-                          <option value={25}>25s</option>
-                          <option value={30}>30s</option>
-                          <option value={45}>45s</option>
-                        </select>
-                      </label>
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Night Role Turn</span>
+                          <select
+                            value={mafiaSettings.nightActionTimeoutSec}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                nightActionTimeoutSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[10, 15, 20, 25, 30, 45, 60, 90].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
 
-                      <label className="space-y-1 text-[11px] text-slate-400">
-                        <span>Vote Tie Rule</span>
-                        <select
-                          value={mafiaSettings.tieRule}
-                          onChange={(e) =>
-                            onUpdateMafiaSettings({
-                              tieRule:
-                                e.target.value === 'no_elimination'
-                                  ? 'no_elimination'
-                                  : 'runoff',
-                            })
-                          }
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
-                        >
-                          <option value="runoff">30s Runoff</option>
-                          <option value="no_elimination">No Elimination</option>
-                        </select>
-                      </label>
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Role Transition</span>
+                          <select
+                            value={mafiaSettings.nightTransitionSec ?? 4}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                nightTransitionSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[2, 3, 4, 5, 7, 10].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
 
-                      <div className="space-y-1 text-[11px] text-slate-400">
-                        <span>AI Voice</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onUpdateMafiaSettings({
-                              voiceModeratorEnabled: !mafiaSettings.voiceModeratorEnabled,
-                            })
-                          }
-                          className={`w-full flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
-                            mafiaSettings.voiceModeratorEnabled
-                              ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
-                              : 'border-slate-700 bg-slate-900 text-slate-400'
-                          }`}
-                        >
-                          {mafiaSettings.voiceModeratorEnabled ? (
-                            <Volume2 className="h-3.5 w-3.5" />
-                          ) : (
-                            <VolumeX className="h-3.5 w-3.5" />
-                          )}
-                          {mafiaSettings.voiceModeratorEnabled ? 'On' : 'Muted'}
-                        </button>
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Morning Reveal</span>
+                          <select
+                            value={mafiaSettings.morningRevealSec ?? 9}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                morningRevealSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[5, 7, 9, 12, 15, 20].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Day Discuss</span>
+                          <select
+                            value={mafiaSettings.discussionTimerSec}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                discussionTimerSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <option value={30}>30s</option>
+                            <option value={60}>1 min</option>
+                            <option value={90}>1m 30s</option>
+                            <option value={120}>2 min</option>
+                            <option value={180}>3 min</option>
+                            <option value={240}>4 min</option>
+                            <option value={300}>5 min</option>
+                            <option value={420}>7 min</option>
+                            <option value={600}>10 min</option>
+                          </select>
+                        </label>
+
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Day Voting</span>
+                          <select
+                            value={mafiaSettings.votingTimerSec ?? 45}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                votingTimerSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[15, 20, 30, 45, 60, 90, 120].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Vote Tie Rule</span>
+                          <select
+                            value={mafiaSettings.tieRule}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                tieRule:
+                                  e.target.value === 'no_elimination'
+                                    ? 'no_elimination'
+                                    : 'runoff',
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <option value="runoff">Runoff Vote</option>
+                            <option value="no_elimination">No Elimination</option>
+                          </select>
+                        </label>
+
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Tie Runoff Timer</span>
+                          <select
+                            value={mafiaSettings.runoffTimerSec ?? 30}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                runoffTimerSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[15, 20, 30, 45, 60, 90].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
+
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>Vote Reveal Pause</span>
+                          <select
+                            value={mafiaSettings.voteRevealSec ?? 10}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                voteRevealSec: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            {[5, 8, 10, 12, 15, 20].map((s) => (
+                              <option key={s} value={s}>{s}s</option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 pt-1">
+                        <label className="space-y-1 text-[11px] text-slate-400">
+                          <span>AI Voice Speed</span>
+                          <select
+                            value={mafiaSettings.voiceRate ?? 0.9}
+                            onChange={(e) =>
+                              onUpdateMafiaSettings({
+                                voiceRate: Number(e.target.value),
+                              })
+                            }
+                            className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-semibold text-white"
+                          >
+                            <option value={0.78}>Slow Dramatic (0.78x)</option>
+                            <option value={0.9}>Normal Narrator (0.90x)</option>
+                            <option value={1.05}>Brisk Pace (1.05x)</option>
+                          </select>
+                        </label>
+
+                        <div className="space-y-1 text-[11px] text-slate-400">
+                          <span>AI Voice</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              onUpdateMafiaSettings({
+                                voiceModeratorEnabled: !mafiaSettings.voiceModeratorEnabled,
+                              })
+                            }
+                            className={`w-full flex items-center justify-center gap-1.5 rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
+                              mafiaSettings.voiceModeratorEnabled
+                                ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                                : 'border-slate-700 bg-slate-900 text-slate-400'
+                            }`}
+                          >
+                            {mafiaSettings.voiceModeratorEnabled ? (
+                              <Volume2 className="h-3.5 w-3.5" />
+                            ) : (
+                              <VolumeX className="h-3.5 w-3.5" />
+                            )}
+                            {mafiaSettings.voiceModeratorEnabled ? 'Voice On' : 'Muted'}
+                          </button>
+                        </div>
                       </div>
                     </div>
                   </div>

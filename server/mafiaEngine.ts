@@ -50,6 +50,7 @@ export interface InternalMafiaRuntime {
     text: string;
     tone: 'night' | 'morning' | 'tension' | 'victory';
     timestamp: number;
+    cueDelayMs?: number;
   } | null;
   // Current night actions
   mafiaSelections: Record<string, string | null>;
@@ -91,6 +92,9 @@ export interface InternalMafiaRuntime {
   nightLog: MafiaNightLogEntry[];
   timerEndsAt: number | null;
   timerDurationSec: number;
+  timerPaused: boolean;
+  timerPausedRemainingMs: number | null;
+  pendingTimerCallback?: () => void;
   phaseTimer?: NodeJS.Timeout;
 }
 
@@ -105,7 +109,17 @@ export interface MafiaSessionAdapter {
   recordHistory: () => void;
 }
 
+function clampNum(val: unknown, min: number, max: number, fallback: number): number {
+  if (typeof val !== 'number' || !Number.isFinite(val)) return fallback;
+  return Math.max(min, Math.min(max, Math.round(val)));
+}
+
 function sanitizeMafiaSettings(raw?: Partial<MafiaSettings>): MafiaSettings {
+  const voiceRateRaw =
+    typeof raw?.voiceRate === 'number' && Number.isFinite(raw.voiceRate)
+      ? Math.max(0.75, Math.min(1.15, Number(raw.voiceRate.toFixed(2))))
+      : DEFAULT_MAFIA_SETTINGS.voiceRate;
+
   return {
     theme: raw?.theme === 'werewolf' ? 'werewolf' : 'mafia',
     mafiaCount:
@@ -120,21 +134,58 @@ function sanitizeMafiaSettings(raw?: Partial<MafiaSettings>): MafiaSettings {
     enableVigilante: raw?.enableVigilante ?? DEFAULT_MAFIA_SETTINGS.enableVigilante,
     vigilanteMode: raw?.vigilanteMode === 'on_death' ? 'on_death' : 'night_shot',
     enableJester: raw?.enableJester ?? DEFAULT_MAFIA_SETTINGS.enableJester,
-    discussionTimerSec:
-      raw?.discussionTimerSec && raw.discussionTimerSec >= 30
-        ? Math.min(600, Math.round(raw.discussionTimerSec))
-        : DEFAULT_MAFIA_SETTINGS.discussionTimerSec,
-    nightActionTimeoutSec:
-      raw?.nightActionTimeoutSec && raw.nightActionTimeoutSec >= 10
-        ? Math.min(90, Math.round(raw.nightActionTimeoutSec))
-        : DEFAULT_MAFIA_SETTINGS.nightActionTimeoutSec,
-    votingTimerSec:
-      raw?.votingTimerSec && raw.votingTimerSec >= 15
-        ? Math.min(180, Math.round(raw.votingTimerSec))
-        : DEFAULT_MAFIA_SETTINGS.votingTimerSec,
+    discussionTimerSec: clampNum(
+      raw?.discussionTimerSec,
+      30,
+      600,
+      DEFAULT_MAFIA_SETTINGS.discussionTimerSec
+    ),
+    nightActionTimeoutSec: clampNum(
+      raw?.nightActionTimeoutSec,
+      10,
+      90,
+      DEFAULT_MAFIA_SETTINGS.nightActionTimeoutSec
+    ),
+    nightSleepSec: clampNum(
+      raw?.nightSleepSec,
+      4,
+      15,
+      DEFAULT_MAFIA_SETTINGS.nightSleepSec
+    ),
+    nightTransitionSec: clampNum(
+      raw?.nightTransitionSec,
+      2,
+      10,
+      DEFAULT_MAFIA_SETTINGS.nightTransitionSec
+    ),
+    morningRevealSec: clampNum(
+      raw?.morningRevealSec,
+      5,
+      20,
+      DEFAULT_MAFIA_SETTINGS.morningRevealSec
+    ),
+    votingTimerSec: clampNum(
+      raw?.votingTimerSec,
+      15,
+      180,
+      DEFAULT_MAFIA_SETTINGS.votingTimerSec
+    ),
+    runoffTimerSec: clampNum(
+      raw?.runoffTimerSec,
+      15,
+      90,
+      DEFAULT_MAFIA_SETTINGS.runoffTimerSec
+    ),
+    voteRevealSec: clampNum(
+      raw?.voteRevealSec,
+      5,
+      20,
+      DEFAULT_MAFIA_SETTINGS.voteRevealSec
+    ),
     tieRule: raw?.tieRule === 'no_elimination' ? 'no_elimination' : 'runoff',
     voiceModeratorEnabled:
       raw?.voiceModeratorEnabled ?? DEFAULT_MAFIA_SETTINGS.voiceModeratorEnabled,
+    voiceRate: voiceRateRaw,
   };
 }
 
@@ -168,6 +219,8 @@ export function createMafiaRuntime(config?: GameTemplate['mafiaWerewolf']): Inte
     nightLog: [],
     timerEndsAt: null,
     timerDurationSec: 0,
+    timerPaused: false,
+    timerPausedRemainingMs: null,
   };
 }
 
@@ -177,12 +230,16 @@ export function clearMafiaTimers(runtime?: InternalMafiaRuntime) {
     clearTimeout(runtime.phaseTimer);
     runtime.phaseTimer = undefined;
   }
+  runtime.timerPaused = false;
+  runtime.timerPausedRemainingMs = null;
+  runtime.pendingTimerCallback = undefined;
 }
 
 function setNarration(
   m: InternalMafiaRuntime,
   text: string,
-  tone: 'night' | 'morning' | 'tension' | 'victory'
+  tone: 'night' | 'morning' | 'tension' | 'victory',
+  cueDelayMs = 80
 ) {
   const prevNonce = m.narration?.nonce || 0;
   m.narration = {
@@ -190,7 +247,30 @@ function setNarration(
     text,
     tone,
     timestamp: Date.now(),
+    cueDelayMs,
   };
+}
+
+function estimateNarrationDurationMs(
+  text: string,
+  voiceRate: number,
+  cueDelayMs = 0
+): number {
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const wordMs = 430 / Math.max(0.75, voiceRate || 0.9);
+  return Math.round(cueDelayMs + words * wordMs + 1300);
+}
+
+function getNarrationSafeDelayMs(m: InternalMafiaRuntime, configuredMs: number): number {
+  if (!m.settings.voiceModeratorEnabled || !m.narration) {
+    return configuredMs;
+  }
+  const speechMs = estimateNarrationDurationMs(
+    m.narration.text,
+    m.settings.voiceRate,
+    m.narration.cueDelayMs || 0
+  );
+  return Math.max(configuredMs, speechMs);
 }
 
 function shuffleArray<T>(arr: T[]): T[] {
@@ -249,7 +329,8 @@ function resolveWinner(
     setNarration(
       m,
       `Shocking twist! ${jesterVotedOutName} was the ${f.jesterName} and tricked everyone into voting them out. The ${f.jesterName} wins!`,
-      'victory'
+      'victory',
+      1100
     );
     for (const lp of adapter.players) {
       const ps = m.playerStates[lp.id];
@@ -273,7 +354,8 @@ function resolveWinner(
     setNarration(
       m,
       `${f.goodTeam} is victorious! All ${f.evilPlural} have been eliminated.`,
-      'victory'
+      'victory',
+      1100
     );
     for (const lp of adapter.players) {
       const ps = m.playerStates[lp.id];
@@ -293,7 +375,8 @@ function resolveWinner(
     setNarration(
       m,
       `Darkness prevails! The ${f.evilPlural} now equal or outnumber ${f.goodTeam.toLowerCase()} and claim victory!`,
-      'victory'
+      'victory',
+      1100
     );
     for (const lp of adapter.players) {
       const ps = m.playerStates[lp.id];
@@ -363,7 +446,8 @@ export function startMafiaGame(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `Roles have been dealt in secret. Check your phone to reveal your identity, then tap Ready when set for Night One in ${f.goodTeam}.`,
-    'tension'
+    'tension',
+    450
   );
   adapter.phase = 'mafia_role_reveal';
   adapter.triggerCue('reveal');
@@ -376,6 +460,9 @@ function scheduleNightTimer(adapter: MafiaSessionAdapter, durationMs: number, fn
   clearMafiaTimers(m);
   m.timerDurationSec = Math.round(durationMs / 1000);
   m.timerEndsAt = Date.now() + durationMs;
+  m.timerPaused = false;
+  m.timerPausedRemainingMs = null;
+  m.pendingTimerCallback = fn;
   m.phaseTimer = setTimeout(fn, durationMs);
 }
 
@@ -410,11 +497,16 @@ export function startNightPhase(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `Night ${m.roundNumber} falls on ${f.goodTeam.toLowerCase()}. Everyone, close your eyes and put your heads down.`,
-    'night'
+    'night',
+    950
   );
   adapter.triggerCue('mafia_night');
 
-  scheduleNightTimer(adapter, 4500, () => advanceToMafiaTurn(adapter));
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightSleepSec * 1000),
+    () => advanceToMafiaTurn(adapter)
+  );
   adapter.broadcast();
 }
 
@@ -435,11 +527,14 @@ function advanceToMafiaTurn(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `${f.evilPlural}, open your eyes and choose your target on your phones.`,
-    'night'
+    'night',
+    120
   );
 
-  scheduleNightTimer(adapter, m.settings.nightActionTimeoutSec * 1000, () =>
-    finalizeMafiaTurn(adapter)
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightActionTimeoutSec * 1000),
+    () => finalizeMafiaTurn(adapter)
   );
   adapter.broadcast();
 }
@@ -468,11 +563,14 @@ function finalizeMafiaTurn(adapter: MafiaSessionAdapter) {
   m.mafiaTargetId = chosen;
 
   const f = getMafiaFactionNames(m.settings.theme);
-  setNarration(m, `${f.evilPlural}, close your eyes.`, 'night');
+  setNarration(m, `${f.evilPlural}, close your eyes.`, 'night', 100);
   m.timerEndsAt = null;
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightTransitionSec * 1000),
+    () => advanceToDoctorTurn(adapter)
+  );
   adapter.broadcast();
-
-  scheduleNightTimer(adapter, 2600, () => advanceToDoctorTurn(adapter));
 }
 
 function advanceToDoctorTurn(adapter: MafiaSessionAdapter) {
@@ -490,11 +588,14 @@ function advanceToDoctorTurn(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `${f.doctorName}, open your eyes and choose one player to protect tonight.`,
-    'night'
+    'night',
+    120
   );
 
-  scheduleNightTimer(adapter, m.settings.nightActionTimeoutSec * 1000, () =>
-    finalizeDoctorTurn(adapter)
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightActionTimeoutSec * 1000),
+    () => finalizeDoctorTurn(adapter)
   );
   adapter.broadcast();
 }
@@ -510,11 +611,14 @@ function finalizeDoctorTurn(adapter: MafiaSessionAdapter) {
   }
 
   const f = getMafiaFactionNames(m.settings.theme);
-  setNarration(m, `${f.doctorName}, close your eyes.`, 'night');
+  setNarration(m, `${f.doctorName}, close your eyes.`, 'night', 100);
   m.timerEndsAt = null;
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightTransitionSec * 1000),
+    () => advanceToDetectiveTurn(adapter)
+  );
   adapter.broadcast();
-
-  scheduleNightTimer(adapter, 2400, () => advanceToDetectiveTurn(adapter));
 }
 
 function advanceToDetectiveTurn(adapter: MafiaSessionAdapter) {
@@ -532,11 +636,14 @@ function advanceToDetectiveTurn(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `${f.detectiveName}, open your eyes and choose one player to investigate.`,
-    'night'
+    'night',
+    120
   );
 
-  scheduleNightTimer(adapter, m.settings.nightActionTimeoutSec * 1000, () =>
-    finalizeDetectiveTurn(adapter)
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightActionTimeoutSec * 1000),
+    () => finalizeDetectiveTurn(adapter)
   );
   adapter.broadcast();
 }
@@ -547,11 +654,14 @@ function finalizeDetectiveTurn(adapter: MafiaSessionAdapter) {
   clearMafiaTimers(m);
 
   const f = getMafiaFactionNames(m.settings.theme);
-  setNarration(m, `${f.detectiveName}, close your eyes.`, 'night');
+  setNarration(m, `${f.detectiveName}, close your eyes.`, 'night', 100);
   m.timerEndsAt = null;
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightTransitionSec * 1000),
+    () => advanceToVigilanteTurn(adapter)
+  );
   adapter.broadcast();
-
-  scheduleNightTimer(adapter, 2400, () => advanceToVigilanteTurn(adapter));
 }
 
 function advanceToVigilanteTurn(adapter: MafiaSessionAdapter) {
@@ -572,11 +682,14 @@ function advanceToVigilanteTurn(adapter: MafiaSessionAdapter) {
   setNarration(
     m,
     `${f.vigilanteName}, open your eyes. Take your one-time shot or hold your fire.`,
-    'night'
+    'night',
+    120
   );
 
-  scheduleNightTimer(adapter, m.settings.nightActionTimeoutSec * 1000, () =>
-    finalizeVigilanteTurn(adapter)
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightActionTimeoutSec * 1000),
+    () => finalizeVigilanteTurn(adapter)
   );
   adapter.broadcast();
 }
@@ -587,11 +700,14 @@ function finalizeVigilanteTurn(adapter: MafiaSessionAdapter) {
   clearMafiaTimers(m);
 
   const f = getMafiaFactionNames(m.settings.theme);
-  setNarration(m, `${f.vigilanteName}, close your eyes.`, 'night');
+  setNarration(m, `${f.vigilanteName}, close your eyes.`, 'night', 100);
   m.timerEndsAt = null;
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.nightTransitionSec * 1000),
+    () => resolveNightPhase(adapter)
+  );
   adapter.broadcast();
-
-  scheduleNightTimer(adapter, 2200, () => resolveNightPhase(adapter));
 }
 
 function resolveNightPhase(adapter: MafiaSessionAdapter) {
@@ -694,27 +810,43 @@ function resolveNightPhase(adapter: MafiaSessionAdapter) {
   };
 
   adapter.phase = 'mafia_day_morning';
-  setNarration(m, `Morning has arrived. Everyone, open your eyes. ${headline}`, 'morning');
+  setNarration(m, `Morning has arrived. Everyone, open your eyes. ${headline}`, 'morning', 900);
   adapter.triggerCue(savedByDoctor && casualties.length === 0 ? 'mafia_save' : 'mafia_morning');
 
   if (!fallenHunter && resolveWinner(adapter)) {
     return;
   }
 
-  // If Hunter in on_death mode died, allow up to 22s to fire revenge shot, else move to discussion after 7s
+  // If Hunter in on_death mode died, allow up to 22s to fire revenge shot, else move after morning reveal timer
   if (fallenHunter) {
-    scheduleNightTimer(adapter, 22000, () => {
-      if (m.pendingRevengeHunterId) {
-        m.pendingRevengeHunterId = null;
-        if (!resolveWinner(adapter)) {
-          startDayDiscussion(adapter);
+    scheduleNightTimer(
+      adapter,
+      getNarrationSafeDelayMs(m, 22000),
+      () => {
+        if (m.pendingRevengeHunterId) {
+          m.pendingRevengeHunterId = null;
+          if (!resolveWinner(adapter)) {
+            startDayDiscussion(adapter);
+          }
         }
       }
-    });
+    );
   } else {
-    scheduleNightTimer(adapter, 6500, () => startDayDiscussion(adapter));
+    scheduleNightTimer(
+      adapter,
+      getNarrationSafeDelayMs(m, m.settings.morningRevealSec * 1000),
+      () => startDayDiscussion(adapter)
+    );
   }
   adapter.broadcast();
+}
+
+function formatTimerSpeechPhrase(sec: number): string {
+  if (sec < 60) return `${sec} seconds`;
+  const mins = Math.floor(sec / 60);
+  const rem = sec % 60;
+  if (rem === 0) return `${mins} ${mins === 1 ? 'minute' : 'minutes'}`;
+  return `${mins} ${mins === 1 ? 'minute' : 'minutes'} and ${rem} seconds`;
 }
 
 export function startDayDiscussion(adapter: MafiaSessionAdapter) {
@@ -729,14 +861,15 @@ export function startDayDiscussion(adapter: MafiaSessionAdapter) {
   adapter.phase = 'mafia_day_discussion';
   setNarration(
     m,
-    `Discussion begins! You have ${Math.round(m.settings.discussionTimerSec / 60)} ${
-      Math.round(m.settings.discussionTimerSec / 60) === 1 ? 'minute' : 'minutes'
-    } to debate suspects, or vote early to skip to the ballot.`,
-    'tension'
+    `Discussion begins! You have ${formatTimerSpeechPhrase(m.settings.discussionTimerSec)} to debate suspects, or vote early to skip to the ballot.`,
+    'tension',
+    120
   );
 
-  scheduleNightTimer(adapter, m.settings.discussionTimerSec * 1000, () =>
-    startDayVoting(adapter, 'primary')
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, m.settings.discussionTimerSec * 1000),
+    () => startDayVoting(adapter, 'primary')
   );
   adapter.broadcast();
 }
@@ -757,7 +890,7 @@ export function startDayVoting(
   m.voteOutcomeSummary = null;
   adapter.phase = 'mafia_day_voting';
 
-  const durationSec = stage === 'runoff' ? 30 : m.settings.votingTimerSec;
+  const durationSec = stage === 'runoff' ? m.settings.runoffTimerSec : m.settings.votingTimerSec;
   if (stage === 'runoff') {
     const tiedNames = runoffIds
       .map((id) => m.playerStates[id]?.playerName)
@@ -765,19 +898,25 @@ export function startDayVoting(
       .join(' vs ');
     setNarration(
       m,
-      `The vote is tied! We enter a 30-second runoff vote between ${tiedNames}. Cast your final ballot now.`,
-      'tension'
+      `The vote is tied! We enter a ${durationSec}-second runoff vote between ${tiedNames}. Cast your final ballot now.`,
+      'tension',
+      700
     );
   } else {
     setNarration(
       m,
       `Time is up for debate. Living players, cast your elimination vote on your phone now.`,
-      'tension'
+      'tension',
+      700
     );
   }
 
   adapter.triggerCue('chime_think');
-  scheduleNightTimer(adapter, durationSec * 1000, () => resolveDayVoting(adapter));
+  scheduleNightTimer(
+    adapter,
+    getNarrationSafeDelayMs(m, durationSec * 1000),
+    () => resolveDayVoting(adapter)
+  );
   adapter.broadcast();
 }
 
@@ -846,13 +985,17 @@ function resolveDayVoting(adapter: MafiaSessionAdapter) {
           : `The vote ended in a tie (${tiedNames.join(' & ')}). No one is eliminated today.`,
     };
     adapter.phase = 'mafia_vote_reveal';
-    setNarration(m, m.voteOutcomeSummary.message, 'tension');
+    setNarration(m, m.voteOutcomeSummary.message, 'tension', 550);
     adapter.triggerCue('reveal');
-    scheduleNightTimer(adapter, 10000, () => {
-      if (!resolveWinner(adapter)) {
-        startNightPhase(adapter);
+    scheduleNightTimer(
+      adapter,
+      getNarrationSafeDelayMs(m, m.settings.voteRevealSec * 1000),
+      () => {
+        if (!resolveWinner(adapter)) {
+          startNightPhase(adapter);
+        }
       }
-    });
+    );
     adapter.broadcast();
     return;
   }
@@ -911,7 +1054,7 @@ function resolveDayVoting(adapter: MafiaSessionAdapter) {
   };
 
   adapter.phase = 'mafia_vote_reveal';
-  setNarration(m, m.voteOutcomeSummary.message, 'tension');
+  setNarration(m, m.voteOutcomeSummary.message, 'tension', 750);
   adapter.triggerCue('crowd_gasp');
 
   if (!hunterTrigger && resolveWinner(adapter)) {
@@ -919,18 +1062,26 @@ function resolveDayVoting(adapter: MafiaSessionAdapter) {
   }
 
   if (hunterTrigger) {
-    scheduleNightTimer(adapter, 22000, () => {
-      m.pendingRevengeHunterId = null;
-      if (!resolveWinner(adapter)) {
-        startNightPhase(adapter);
+    scheduleNightTimer(
+      adapter,
+      getNarrationSafeDelayMs(m, 22000),
+      () => {
+        m.pendingRevengeHunterId = null;
+        if (!resolveWinner(adapter)) {
+          startNightPhase(adapter);
+        }
       }
-    });
+    );
   } else {
-    scheduleNightTimer(adapter, 10000, () => {
-      if (!resolveWinner(adapter)) {
-        startNightPhase(adapter);
+    scheduleNightTimer(
+      adapter,
+      getNarrationSafeDelayMs(m, m.settings.voteRevealSec * 1000),
+      () => {
+        if (!resolveWinner(adapter)) {
+          startNightPhase(adapter);
+        }
       }
-    });
+    );
   }
   adapter.broadcast();
 }
@@ -945,10 +1096,114 @@ export function handleMafiaHostAction(
 
   switch (type) {
     case 'host:mafia_update_settings': {
-      if (adapter.phase !== 'lobby') return true;
       const patch = (msg.settings || {}) as Partial<MafiaSettings>;
-      m.settings = sanitizeMafiaSettings({ ...m.settings, ...patch });
+      const prev = m.settings;
+
+      if (adapter.phase === 'lobby') {
+        m.settings = sanitizeMafiaSettings({ ...prev, ...patch });
+      } else {
+        // Mid-match: allow live updates to timers, tie rule, and voice narration settings
+        m.settings = sanitizeMafiaSettings({
+          ...prev,
+          discussionTimerSec: patch.discussionTimerSec ?? prev.discussionTimerSec,
+          nightActionTimeoutSec: patch.nightActionTimeoutSec ?? prev.nightActionTimeoutSec,
+          nightSleepSec: patch.nightSleepSec ?? prev.nightSleepSec,
+          nightTransitionSec: patch.nightTransitionSec ?? prev.nightTransitionSec,
+          morningRevealSec: patch.morningRevealSec ?? prev.morningRevealSec,
+          votingTimerSec: patch.votingTimerSec ?? prev.votingTimerSec,
+          runoffTimerSec: patch.runoffTimerSec ?? prev.runoffTimerSec,
+          voteRevealSec: patch.voteRevealSec ?? prev.voteRevealSec,
+          tieRule: patch.tieRule ?? prev.tieRule,
+          voiceModeratorEnabled: patch.voiceModeratorEnabled ?? prev.voiceModeratorEnabled,
+          voiceRate: patch.voiceRate ?? prev.voiceRate,
+        });
+
+        // If an active timer matches the edited setting, shift remaining time smoothly by delta
+        let deltaSec = 0;
+        if (adapter.phase === 'mafia_day_discussion' && patch.discussionTimerSec !== undefined) {
+          deltaSec = m.settings.discussionTimerSec - prev.discussionTimerSec;
+        } else if (adapter.phase === 'mafia_day_voting') {
+          if (m.votingStage === 'runoff' && patch.runoffTimerSec !== undefined) {
+            deltaSec = m.settings.runoffTimerSec - prev.runoffTimerSec;
+          } else if (m.votingStage !== 'runoff' && patch.votingTimerSec !== undefined) {
+            deltaSec = m.settings.votingTimerSec - prev.votingTimerSec;
+          }
+        } else if (
+          adapter.phase === 'mafia_night' &&
+          (m.nightStage === 'mafia_turn' ||
+            m.nightStage === 'doctor_turn' ||
+            m.nightStage === 'detective_turn' ||
+            m.nightStage === 'vigilante_turn') &&
+          patch.nightActionTimeoutSec !== undefined
+        ) {
+          deltaSec = m.settings.nightActionTimeoutSec - prev.nightActionTimeoutSec;
+        } else if (adapter.phase === 'mafia_day_morning' && patch.morningRevealSec !== undefined) {
+          deltaSec = m.settings.morningRevealSec - prev.morningRevealSec;
+        } else if (adapter.phase === 'mafia_vote_reveal' && patch.voteRevealSec !== undefined) {
+          deltaSec = m.settings.voteRevealSec - prev.voteRevealSec;
+        }
+
+        if (deltaSec !== 0 && m.pendingTimerCallback) {
+          const cb = m.pendingTimerCallback;
+          if (m.timerPaused && m.timerPausedRemainingMs !== null) {
+            m.timerPausedRemainingMs = Math.max(2000, m.timerPausedRemainingMs + deltaSec * 1000);
+          } else if (m.timerEndsAt) {
+            const nextRemMs = Math.max(2000, m.timerEndsAt - Date.now() + deltaSec * 1000);
+            if (m.phaseTimer) clearTimeout(m.phaseTimer);
+            m.timerEndsAt = Date.now() + nextRemMs;
+            m.timerDurationSec = Math.max(2, Math.round(nextRemMs / 1000));
+            m.phaseTimer = setTimeout(cb, nextRemMs);
+          }
+        }
+      }
+
       adapter.broadcast();
+      return true;
+    }
+
+    case 'host:mafia_adjust_timer': {
+      const action = String(msg.action || '');
+      const cb = m.pendingTimerCallback;
+      if (!cb) return true;
+
+      if (action === 'pause' && !m.timerPaused && m.timerEndsAt) {
+        if (m.phaseTimer) {
+          clearTimeout(m.phaseTimer);
+          m.phaseTimer = undefined;
+        }
+        m.timerPausedRemainingMs = Math.max(1000, m.timerEndsAt - Date.now());
+        m.timerEndsAt = null;
+        m.timerPaused = true;
+        adapter.broadcast();
+        return true;
+      }
+
+      if (action === 'resume' && m.timerPaused && m.timerPausedRemainingMs !== null) {
+        const remMs = Math.max(1000, m.timerPausedRemainingMs);
+        m.timerPaused = false;
+        m.timerPausedRemainingMs = null;
+        m.timerEndsAt = Date.now() + remMs;
+        m.phaseTimer = setTimeout(cb, remMs);
+        adapter.broadcast();
+        return true;
+      }
+
+      if (action === 'add_sec') {
+        const deltaSec = Number(msg.deltaSec) || 0;
+        if (!Number.isFinite(deltaSec) || deltaSec === 0) return true;
+        if (m.timerPaused && m.timerPausedRemainingMs !== null) {
+          m.timerPausedRemainingMs = Math.max(2000, m.timerPausedRemainingMs + deltaSec * 1000);
+        } else if (m.timerEndsAt) {
+          const nextRemMs = Math.max(2000, m.timerEndsAt - Date.now() + deltaSec * 1000);
+          if (m.phaseTimer) clearTimeout(m.phaseTimer);
+          m.timerEndsAt = Date.now() + nextRemMs;
+          m.timerDurationSec = Math.max(2, Math.round(nextRemMs / 1000));
+          m.phaseTimer = setTimeout(cb, nextRemMs);
+        }
+        adapter.broadcast();
+        return true;
+      }
+
       return true;
     }
 
@@ -1033,7 +1288,7 @@ export function handleMafiaPlayerAction(
       adapter.broadcast();
       if (allConnectedReady && adapter.players.length >= 3) {
         // Auto-begin Night 1 smoothly once everyone has seen their role
-        scheduleNightTimer(adapter, 1200, () => {
+        scheduleNightTimer(adapter, 1800, () => {
           if (adapter.phase === 'mafia_role_reveal') {
             startNightPhase(adapter);
           }
@@ -1063,14 +1318,19 @@ export function handleMafiaPlayerAction(
         setNarration(
           m,
           `${ps.playerName} (${f.vigilanteName}) fired a final shot and eliminated ${target.playerName} (${tPres.name})!`,
-          'tension'
+          'tension',
+          650
         );
         adapter.triggerCue('crowd_gasp');
         if (!resolveWinner(adapter)) {
-          scheduleNightTimer(adapter, 4500, () => {
-            if (adapter.phase === 'mafia_day_morning') startDayDiscussion(adapter);
-            else if (adapter.phase === 'mafia_vote_reveal') startNightPhase(adapter);
-          });
+          scheduleNightTimer(
+            adapter,
+            getNarrationSafeDelayMs(m, 5000),
+            () => {
+              if (adapter.phase === 'mafia_day_morning') startDayDiscussion(adapter);
+              else if (adapter.phase === 'mafia_vote_reveal') startNightPhase(adapter);
+            }
+          );
           adapter.broadcast();
         }
         return true;
@@ -1144,8 +1404,12 @@ export function handleMafiaPlayerAction(
           targetName: target.playerName,
           verdict,
         });
-        // Give Detective 4.5s to read the immediate phone verdict, or let them tap Done
-        scheduleNightTimer(adapter, 4500, () => finalizeDetectiveTurn(adapter));
+        // Give Detective comfortable time to read the immediate phone verdict, or let them tap Done
+        scheduleNightTimer(
+          adapter,
+          Math.max(5000, m.settings.nightTransitionSec * 1000),
+          () => finalizeDetectiveTurn(adapter)
+        );
         adapter.broadcast();
         return true;
       }
@@ -1304,6 +1568,11 @@ export function buildMafiaPublicView(
       : null,
     timerEndsAt: m.timerEndsAt,
     timerDurationSec: m.timerDurationSec,
+    timerPaused: m.timerPaused,
+    timerPausedRemainingSec:
+      m.timerPaused && m.timerPausedRemainingMs !== null
+        ? Math.ceil(m.timerPausedRemainingMs / 1000)
+        : null,
     players: publicPlayers,
     readyCount,
     totalPlayers: adapter.players.length,

@@ -12,9 +12,15 @@ export const DEFAULT_MAFIA_SETTINGS: MafiaSettings = {
   enableJester: false,
   discussionTimerSec: 180,
   nightActionTimeoutSec: 25,
+  nightSleepSec: 7,
+  nightTransitionSec: 4,
+  morningRevealSec: 9,
   votingTimerSec: 45,
+  runoffTimerSec: 30,
+  voteRevealSec: 10,
   tieRule: 'runoff',
   voiceModeratorEnabled: true,
+  voiceRate: 0.9,
 };
 
 export interface MafiaRolePresentation {

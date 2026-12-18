@@ -238,11 +238,17 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
       ? JSON.parse(JSON.stringify(initialGame.smarter5th))
       : defaultSmarter5thDraft()
   );
-  const [mafiaWerewolf, setMafiaWerewolf] = useState<NonNullable<GameTemplate['mafiaWerewolf']>>(
-    initialGame?.mafiaWerewolf
-      ? JSON.parse(JSON.stringify(initialGame.mafiaWerewolf))
-      : defaultMafiaDraft()
-  );
+  const [mafiaWerewolf, setMafiaWerewolf] = useState<NonNullable<GameTemplate['mafiaWerewolf']>>(() => {
+    const def = defaultMafiaDraft();
+    return initialGame?.mafiaWerewolf
+      ? {
+          settings: {
+            ...def.settings,
+            ...(initialGame.mafiaWerewolf.settings || {}),
+          },
+        }
+      : def;
+  });
   const [presetToImport, setPresetToImport] = useState<string>(FLOOR_PRESET_CATEGORIES[0].id);
   const [expandedFloorCatIds, setExpandedFloorCatIds] = useState<Record<string, boolean>>({});
 
@@ -1216,40 +1222,40 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                     <h3 className="font-display text-base font-bold text-white">
                       Phase Timers, Tie-Breaker &amp; AI Voice Moderator
                     </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
-                          Day Discussion (sec · 60–300)
+                          Night Fall / Close Eyes (sec · 4–15)
                         </label>
                         <input
                           type="number"
-                          min={60}
-                          max={300}
-                          step={30}
-                          value={mafiaWerewolf.settings.discussionTimerSec}
+                          min={4}
+                          max={15}
+                          step={1}
+                          value={mafiaWerewolf.settings.nightSleepSec ?? 7}
                           onChange={(e) =>
                             setMafiaWerewolf((p) => ({
                               ...p,
                               settings: {
                                 ...p.settings,
-                                discussionTimerSec: Math.max(
-                                  60,
-                                  Math.min(300, Number(e.target.value) || 180)
+                                nightSleepSec: Math.max(
+                                  4,
+                                  Math.min(15, Number(e.target.value) || 7)
                                 ),
                               },
                             }))
                           }
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-rose-300"
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-sky-300"
                         />
                       </div>
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
-                          Night Action Timeout (sec · 15–45)
+                          Night Action Timeout (sec · 10–90)
                         </label>
                         <input
                           type="number"
-                          min={15}
-                          max={45}
+                          min={10}
+                          max={90}
                           step={5}
                           value={mafiaWerewolf.settings.nightActionTimeoutSec}
                           onChange={(e) =>
@@ -1258,8 +1264,8 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                               settings: {
                                 ...p.settings,
                                 nightActionTimeoutSec: Math.max(
-                                  15,
-                                  Math.min(45, Number(e.target.value) || 25)
+                                  10,
+                                  Math.min(90, Number(e.target.value) || 25)
                                 ),
                               },
                             }))
@@ -1269,12 +1275,87 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       </div>
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
-                          Day Ballot Timer (sec · 30–90)
+                          Role Transition Pause (sec · 2–10)
+                        </label>
+                        <input
+                          type="number"
+                          min={2}
+                          max={10}
+                          step={1}
+                          value={mafiaWerewolf.settings.nightTransitionSec ?? 4}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                nightTransitionSec: Math.max(
+                                  2,
+                                  Math.min(10, Number(e.target.value) || 4)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-sky-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Morning Reveal Pause (sec · 5–20)
+                        </label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={20}
+                          step={1}
+                          value={mafiaWerewolf.settings.morningRevealSec ?? 9}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                morningRevealSec: Math.max(
+                                  5,
+                                  Math.min(20, Number(e.target.value) || 9)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Day Discussion (sec · 30–600)
                         </label>
                         <input
                           type="number"
                           min={30}
-                          max={90}
+                          max={600}
+                          step={30}
+                          value={mafiaWerewolf.settings.discussionTimerSec}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                discussionTimerSec: Math.max(
+                                  30,
+                                  Math.min(600, Number(e.target.value) || 180)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-rose-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Day Ballot Timer (sec · 15–180)
+                        </label>
+                        <input
+                          type="number"
+                          min={15}
+                          max={180}
                           step={15}
                           value={mafiaWerewolf.settings.votingTimerSec}
                           onChange={(e) =>
@@ -1283,8 +1364,8 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                               settings: {
                                 ...p.settings,
                                 votingTimerSec: Math.max(
-                                  30,
-                                  Math.min(90, Number(e.target.value) || 45)
+                                  15,
+                                  Math.min(180, Number(e.target.value) || 45)
                                 ),
                               },
                             }))
@@ -1292,9 +1373,59 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
                         />
                       </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Tie Runoff Timer (sec · 15–90)
+                        </label>
+                        <input
+                          type="number"
+                          min={15}
+                          max={90}
+                          step={5}
+                          value={mafiaWerewolf.settings.runoffTimerSec ?? 30}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                runoffTimerSec: Math.max(
+                                  15,
+                                  Math.min(90, Number(e.target.value) || 30)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Vote Reveal Pause (sec · 5–20)
+                        </label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={20}
+                          step={1}
+                          value={mafiaWerewolf.settings.voteRevealSec ?? 10}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                voteRevealSec: Math.max(
+                                  5,
+                                  Math.min(20, Number(e.target.value) || 10)
+                                ),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
+                        />
+                      </div>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
                           Tied Ballot Resolution Rule
@@ -1317,6 +1448,29 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                         </select>
                       </div>
 
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          AI Voice Speed
+                        </label>
+                        <select
+                          value={mafiaWerewolf.settings.voiceRate ?? 0.9}
+                          onChange={(e) =>
+                            setMafiaWerewolf((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                voiceRate: Number(e.target.value),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        >
+                          <option value={0.78}>Slow Dramatic (0.78x)</option>
+                          <option value={0.9}>Normal Narrator (0.90x)</option>
+                          <option value={1.05}>Brisk Pace (1.05x)</option>
+                        </select>
+                      </div>
+
                       <div className="flex items-end pb-2">
                         <label className="flex items-center gap-3 text-sm text-slate-200 cursor-pointer">
                           <input
@@ -1333,7 +1487,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                             }
                             className="h-4 w-4 accent-rose-500"
                           />
-                          Enable AI Voice Moderator Narration (Host &amp; Projector)
+                          Enable AI Voice Moderator Narration (Host)
                         </label>
                       </div>
                     </div>

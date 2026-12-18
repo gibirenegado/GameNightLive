@@ -93,10 +93,15 @@ export const ProjectorView: React.FC<ProjectorViewProps> = ({
 
   useEffect(() => {
     if (!session || session.phase === 'game_over') {
-      soundEngine.stopMusic();
-      if (!session || session.mode !== 'mafia_werewolf') {
+      const keepMafiaSpeech =
+        Boolean(session && session.mode === 'mafia_werewolf' && session.phase === 'game_over');
+      soundEngine.stopMusic(keepMafiaSpeech);
+      if (!keepMafiaSpeech) {
         soundEngine.stopSpeech();
       }
+    }
+    if (session?.phase === 'lobby' && session.mode === 'mafia_werewolf') {
+      soundEngine.resetMafiaNarrationHistory();
     }
   }, [session?.phase, session]);
 

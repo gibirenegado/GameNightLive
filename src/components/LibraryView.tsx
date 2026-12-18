@@ -31,6 +31,8 @@ interface LibraryViewProps {
   games: GameTemplate[];
   history: MatchHistoryRecord[];
   loading: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   onChooseAnotherGame: () => void;
   onHostGame: (game: GameTemplate) => void;
   onCreateNew: (mode: GameMode) => void;
@@ -136,6 +138,8 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
   games,
   history,
   loading,
+  error,
+  onRetry,
   onChooseAnotherGame,
   onHostGame,
   onCreateNew,
@@ -311,6 +315,24 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               className="h-56 animate-pulse rounded-xl border border-slate-800 bg-slate-900/60"
             />
           ))}
+        </div>
+      ) : error && games.length === 0 ? (
+        <div className="rounded-xl border border-rose-500/40 bg-rose-950/30 p-8 text-center space-y-4">
+          <p className="text-base font-bold text-rose-200">
+            Could not load saved games from the server
+          </p>
+          <p className="mx-auto max-w-xl text-sm text-rose-100/80">{error}</p>
+          {onRetry && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={onRetry}
+                className="rounded-lg bg-amber-400 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-300 cursor-pointer"
+              >
+                Retry Loading Games
+              </button>
+            </div>
+          )}
         </div>
       ) : filteredGames.length === 0 ? (
         <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-12 text-center space-y-4">
