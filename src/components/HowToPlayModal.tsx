@@ -491,26 +491,26 @@ const SCATTERGORIES_SCENES: SlideScene[] = [
   {
     id: 'sc1',
     title: 'Roll the 20-Sided Letter Die',
-    subtitle: '2–20+ Players · Standard 20-Letter or Full A–Z',
+    subtitle: '2–20+ Players · 5 Built-In Packs (Incl. Philippines & PH Agri)',
     bullets: [
-      'Host picks rounds, categories (10 or 12), timer duration, and a category pack or custom list.',
+      'Host picks rounds, questions (10 or 12), seconds per question, and a pack or custom list.',
       'The giant 20-sided die rolls a fresh letter every round without repeats.',
     ],
     narration:
-      'Welcome to Scattergories on Game Night Live! Each round begins by rolling the giant letter die to pick your starting letter, revealing a fresh list of categories on both the big screen and every phone.',
+      'Welcome to Scattergories on Game Night Live! Choose from Classic, Pop Culture, Family, Philippines, Philippine Agriculture, or your own custom list, then roll the giant die for each round letter.',
     durationMs: 9000,
     icon: 'scatter',
   },
   {
     id: 'sc2',
-    title: 'Fill Your Mobile Clipboard',
-    subtitle: 'Simultaneous Sprint · Auto-Saved Drafts',
+    title: 'Answer One Prompt at a Time',
+    subtitle: 'Adjustable Timer · Auto-Advances When All Submit',
     bullets: [
-      'Type answers starting with the round letter before the countdown hits zero.',
-      'Drafts save automatically—tap Lock In early to show a ready check on the host screen.',
+      'Everyone answers the same category together with a customizable per-question countdown.',
+      'As soon as every player submits, the game automatically pushes through to the next prompt!',
     ],
     narration:
-      'Race the clock on your phone clipboard to enter one clever answer per category starting with the rolled letter. Your answers auto-save as you type, and you can lock in early once your sheet is complete.',
+      'Each category appears one at a time on your phone and the main screen. Submit your answer before time runs out—or as soon as everyone is in, the game automatically jumps straight to the next question.',
     durationMs: 9000,
     icon: 'join',
   },

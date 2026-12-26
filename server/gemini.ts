@@ -463,6 +463,14 @@ const VALID_FLOOR_TYPES = new Set<FloorCategoryType>([
   'nature',
   'clothing',
   'dinosaurs',
+  'ph_politics',
+  'opm',
+  'celebrities',
+  'travel',
+  'anime',
+  'kpop_kdrama',
+  'gaming',
+  'ph_agriculture',
   'custom',
 ]);
 

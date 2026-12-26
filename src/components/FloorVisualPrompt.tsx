@@ -10,16 +10,23 @@ import {
   FlaskConical,
   Flag,
   Flower2,
+  Gamepad2,
   Globe,
   Image as ImageIcon,
   Landmark,
+  Mic2,
   Music,
   Package,
   PawPrint,
+  Plane,
+  Scale,
   Shirt,
   Sparkles,
+  Sprout,
+  Star,
   Tag,
   Trophy,
+  Tv,
   Utensils,
 } from 'lucide-react';
 import type { FloorCategoryType, FloorPromptType } from '../types';
@@ -654,6 +661,22 @@ function getCategoryVisualStyle(categoryType: FloorCategoryType) {
       return { gradient: 'from-rose-900/60 via-slate-900 to-purple-950', Icon: Shirt, accent: 'text-rose-300' };
     case 'dinosaurs':
       return { gradient: 'from-amber-950/70 via-slate-900 to-stone-950', Icon: Bone, accent: 'text-amber-300' };
+    case 'ph_politics':
+      return { gradient: 'from-blue-950/80 via-slate-900 to-red-950', Icon: Scale, accent: 'text-amber-300' };
+    case 'opm':
+      return { gradient: 'from-fuchsia-950/80 via-slate-900 to-indigo-950', Icon: Mic2, accent: 'text-fuchsia-300' };
+    case 'celebrities':
+      return { gradient: 'from-amber-900/70 via-slate-900 to-rose-950', Icon: Star, accent: 'text-amber-300' };
+    case 'travel':
+      return { gradient: 'from-sky-950/80 via-slate-900 to-teal-950', Icon: Plane, accent: 'text-sky-300' };
+    case 'anime':
+      return { gradient: 'from-violet-950/80 via-slate-900 to-pink-950', Icon: Sparkles, accent: 'text-pink-300' };
+    case 'kpop_kdrama':
+      return { gradient: 'from-pink-950/80 via-slate-900 to-purple-950', Icon: Tv, accent: 'text-pink-300' };
+    case 'gaming':
+      return { gradient: 'from-emerald-950/80 via-slate-900 to-cyan-950', Icon: Gamepad2, accent: 'text-emerald-300' };
+    case 'ph_agriculture':
+      return { gradient: 'from-green-950/80 via-slate-900 to-lime-950', Icon: Sprout, accent: 'text-lime-300' };
     default:
       return { gradient: 'from-indigo-900/60 via-slate-900 to-slate-950', Icon: Sparkles, accent: 'text-indigo-300' };
   }

@@ -8,6 +8,7 @@ import {
   Dices,
   Flag,
   Link2,
+  Minus,
   Pause,
   Play,
   Plus,
@@ -19,7 +20,10 @@ import {
   XCircle,
 } from 'lucide-react';
 import type { LiveSessionState, ScattergoriesAnswerEntry } from '../types';
-import { SCATTERGORIES_PACK_META } from '../data/scattergoriesCategories';
+import {
+  SCATTERGORIES_PACK_META,
+  SCATTERGORIES_TIMER_PRESETS,
+} from '../data/scattergoriesCategories';
 import { CountdownBadge } from './CountdownBadge';
 import { ScattergoriesDie } from './ScattergoriesDie';
 
@@ -28,7 +32,12 @@ interface ScattergoriesArenaProps {
   isHost: boolean;
   isProjector?: boolean;
   onRerollLetter?: () => void;
-  onAdjustTimer?: (action: 'pause' | 'resume' | 'add_sec', deltaSec?: number) => void;
+  onAdjustTimer?: (
+    action: 'pause' | 'resume' | 'add_sec' | 'set_default',
+    deltaSec?: number,
+    seconds?: number
+  ) => void;
+  onNextQuestion?: () => void;
   onEndAnswering?: () => void;
   onReviewNav?: (direction: 'prev' | 'next', index?: number) => void;
   onChallenge?: (categoryIndex: number, targetPlayerId: string) => void;
@@ -72,6 +81,7 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
   isProjector = false,
   onRerollLetter,
   onAdjustTimer,
+  onNextQuestion,
   onEndAnswering,
   onReviewNav,
   onChallenge,
@@ -94,7 +104,11 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
 
   const packMeta = SCATTERGORIES_PACK_META[sg.settings.categoryPack];
   const activePlayers = sg.players.filter((p) => !p.isSpectator);
-  const lockedCount = activePlayers.filter((p) => p.lockedIn).length;
+  const submittedCount = activePlayers.filter((p) => p.currentQuestionSubmitted).length;
+  const qIndex = Math.max(0, Math.min(sg.currentQuestionIndex || 0, Math.max(0, sg.categories.length - 1)));
+  const currentPrompt = sg.categories[qIndex] || '';
+  const isLastQuestion = qIndex >= sg.categories.length - 1;
+  const defaultQuestionSec = sg.settings.questionTimerSec ?? 20;
 
   // PHASE 1: DIE ROLL & CATEGORY REVEAL
   if (session.phase === 'scatter_roll') {
@@ -122,7 +136,7 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
         />
 
         <p className="text-sm sm:text-base text-slate-300 max-w-md text-center">
-          Get ready! As soon as the letter locks in, all {sg.categories.length} categories reveal on every phone.
+          Get ready! As soon as the letter locks in, Question 1 of {sg.categories.length} appears on every phone with a {defaultQuestionSec}s timer.
         </p>
 
         {sg.usedLetters.length > 1 && (
@@ -134,7 +148,7 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
     );
   }
 
-  // PHASE 2: SIMULTANEOUS ANSWERING SPRINT
+  // PHASE 2: ONE-AT-A-TIME QUESTION SPRINT
   if (session.phase === 'scatter_answering') {
     return (
       <div
@@ -142,34 +156,41 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
           isProjector ? 'h-full min-h-0 overflow-hidden' : ''
         }`}
       >
-        {/* Top Letter & Timer Strip */}
+        {/* Top Letter, Timer & Host Controls Strip */}
         <div className="shrink-0 rounded-2xl border border-slate-700/80 bg-[#12192B] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shadow-xl">
           <div className="flex items-center gap-4 min-w-0">
             <div className="flex h-16 w-16 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-2xl bg-amber-400 font-display text-4xl sm:text-5xl font-black text-slate-950 shadow-lg">
               {sg.letter}
             </div>
             <div className="min-w-0 space-y-1">
-              <p className="text-xs font-semibold text-amber-300">
-                Round {sg.roundNumber} of {sg.totalRounds} · {packMeta.label}
+              <p className="text-xs font-semibold text-amber-300 font-mono-num">
+                Round {sg.roundNumber} of {sg.totalRounds} · {packMeta.label} · Question {qIndex + 1} of {sg.categories.length}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-white truncate">
-                Words Starting With &ldquo;{sg.letter}&rdquo;
+                Starts With &ldquo;{sg.letter}&rdquo;
               </h2>
               <p className="text-xs text-slate-400 font-mono-num">
-                {lockedCount}/{activePlayers.length} Locked In
-                {sg.settings.alliterationBonus ? ' · Alliteration Bonus Active' : ''}
+                {submittedCount}/{activePlayers.length} answered this prompt
+                {sg.settings.alliterationBonus ? ' · Alliteration bonus on' : ''}
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <CountdownBadge
-              timerEndsAt={sg.timerEndsAt}
-              pausedSecondsLeft={sg.timerPausedRemainingSec}
-              playTicks={sg.settings.soundEffectsEnabled}
-              urgentThresholdSec={10}
-            />
-            {isHost && onAdjustTimer && (
+          <div className="flex flex-wrap items-center gap-2">
+            {sg.questionTransitioning ? (
+              <div className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-slate-950 whitespace-nowrap">
+                All In! Moving On...
+              </div>
+            ) : (
+              <CountdownBadge
+                timerEndsAt={sg.timerEndsAt}
+                pausedSecondsLeft={sg.timerPausedRemainingSec}
+                playTicks={sg.settings.soundEffectsEnabled}
+                urgentThresholdSec={5}
+              />
+            )}
+
+            {isHost && onAdjustTimer && !sg.questionTransitioning && (
               <>
                 <button
                   type="button"
@@ -181,77 +202,153 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onAdjustTimer('add_sec', 30)}
+                  onClick={() => onAdjustTimer('add_sec', -5)}
+                  title="Subtract 5 seconds from current timer"
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                  5s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAdjustTimer('add_sec', 10)}
+                  title="Add 10 seconds to current timer"
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-800 whitespace-nowrap cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" />
-                  30s
+                  10s
                 </button>
               </>
             )}
-            {isHost && onRerollLetter && (
+
+            {isHost && onNextQuestion && (
               <button
                 type="button"
-                onClick={onRerollLetter}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800 whitespace-nowrap cursor-pointer"
+                onClick={onNextQuestion}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 whitespace-nowrap cursor-pointer"
               >
-                <Dices className="h-3.5 w-3.5 text-amber-400" />
-                Reroll Die
-              </button>
-            )}
-            {isHost && onEndAnswering && (
-              <button
-                type="button"
-                onClick={onEndAnswering}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-500 whitespace-nowrap cursor-pointer"
-              >
-                <Flag className="h-3.5 w-3.5" />
-                Stop Timer &amp; Review
+                {isLastQuestion ? 'Finish & Review' : 'Next Question'}
+                <ArrowRight className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Main Split: Ivory Tabletop Category Sheet + Live Player Status */}
+        {/* Main Split: Single Active Question Card + Contestant Status */}
         <div
           className={`grid grid-cols-1 lg:grid-cols-12 gap-4 ${
             isProjector ? 'flex-1 min-h-0 overflow-hidden' : ''
           }`}
         >
-          {/* Numbered Clipboard Category Card */}
-          <div className="lg:col-span-8 rounded-2xl border border-amber-200/30 bg-[#FBF7EE] text-slate-900 p-5 sm:p-6 shadow-xl flex flex-col min-h-0">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b-2 border-rose-400/55 shrink-0">
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-slate-900">
-                Round {sg.roundNumber} Category Sheet
-              </h3>
-              <span className="font-mono-num text-xs font-bold text-slate-600">
-                {sg.categories.length} Categories · Letter {sg.letter}
+          {/* Focused Ivory Tabletop Prompt Card */}
+          <div className="lg:col-span-8 rounded-2xl border border-amber-200/35 bg-[#FBF7EE] text-slate-900 p-6 sm:p-10 shadow-xl flex flex-col justify-between gap-6 min-h-[320px]">
+            <div className="flex items-center justify-between gap-3 pb-3 border-b-2 border-rose-400/55">
+              <span className="font-mono-num text-sm font-bold text-rose-700">
+                Category {String(qIndex + 1).padStart(2, '0')} of {sg.categories.length}
+              </span>
+              <span className="font-mono-num text-xs font-semibold text-slate-600">
+                {defaultQuestionSec}s per question · Letter {sg.letter}
               </span>
             </div>
 
-            <ol className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2.5 pt-4 overflow-y-auto">
-              {sg.categories.map((cat, idx) => (
-                <li
-                  key={idx}
-                  className="flex items-baseline gap-3 border-b border-slate-300/80 pb-2 text-sm sm:text-base"
-                >
-                  <span className="font-mono-num text-xs font-bold text-rose-700 w-6 shrink-0">
-                    {String(idx + 1).padStart(2, '0')}
-                  </span>
-                  <span className="font-semibold text-slate-900 leading-snug">{cat}</span>
-                </li>
-              ))}
-            </ol>
+            <div className="flex-1 flex flex-col items-center justify-center text-center py-4 sm:py-8">
+              <h3 className="font-display text-3xl sm:text-5xl lg:text-6xl font-black text-slate-950 leading-tight text-balance max-w-2xl">
+                {currentPrompt}
+              </h3>
+              <p className="mt-5 text-sm sm:text-base font-medium text-slate-600">
+                {sg.questionTransitioning
+                  ? isLastQuestion
+                    ? 'Every player submitted. Opening category review...'
+                    : 'Every player submitted. Advancing to the next category...'
+                  : `Type one answer starting with "${sg.letter}" on your phone and tap Submit.`}
+              </p>
+            </div>
+
+            {/* Progress Bar Across Round Categories */}
+            <div className="space-y-3 pt-4 border-t border-slate-300/80">
+              <div className="flex items-center gap-1.5 flex-wrap justify-center">
+                {sg.categories.map((_, idx) => {
+                  const isDone = idx < qIndex;
+                  const isCurrent = idx === qIndex;
+                  return (
+                    <div
+                      key={idx}
+                      className={`h-8 w-8 rounded-lg font-mono-num text-xs font-bold flex items-center justify-center ${
+                        isCurrent
+                          ? 'bg-slate-950 text-amber-300'
+                          : isDone
+                            ? 'bg-emerald-600/20 text-emerald-800'
+                            : 'bg-slate-200/80 text-slate-500'
+                      }`}
+                    >
+                      {idx + 1}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {isHost && !isProjector && (
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                  <div className="flex items-center gap-2 text-xs text-slate-600">
+                    <span className="font-semibold">Next timer:</span>
+                    {onAdjustTimer && (
+                      <select
+                        value={defaultQuestionSec}
+                        onChange={(e) =>
+                          onAdjustTimer('set_default', undefined, Number(e.target.value))
+                        }
+                        aria-label="Default seconds per question"
+                        className="rounded-md border border-slate-300 bg-white px-2 py-1 font-mono-num text-xs font-semibold text-slate-900"
+                      >
+                        {SCATTERGORIES_TIMER_PRESETS.map((sec) => (
+                          <option key={sec} value={sec}>
+                            {sec}s
+                          </option>
+                        ))}
+                        {!SCATTERGORIES_TIMER_PRESETS.includes(
+                          defaultQuestionSec as (typeof SCATTERGORIES_TIMER_PRESETS)[number]
+                        ) && (
+                          <option value={defaultQuestionSec}>{defaultQuestionSec}s</option>
+                        )}
+                      </select>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {onRerollLetter && (
+                      <button
+                        type="button"
+                        onClick={onRerollLetter}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap cursor-pointer"
+                      >
+                        <Dices className="h-3.5 w-3.5 text-amber-600" />
+                        Reroll Die
+                      </button>
+                    )}
+                    {onEndAnswering && !isLastQuestion && (
+                      <button
+                        type="button"
+                        onClick={onEndAnswering}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap cursor-pointer"
+                      >
+                        <Flag className="h-3.5 w-3.5" />
+                        Skip to Review
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
-          {/* Live Player Progress Roster */}
+          {/* Live Player Answer Status */}
           <div className="lg:col-span-4 rounded-2xl border border-slate-700/80 bg-[#12192B] p-4 sm:p-5 flex flex-col min-h-0">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800 shrink-0">
               <h3 className="font-display text-base font-bold text-white">
                 Contestants
               </h3>
               <span className="font-mono-num text-xs text-slate-400">
-                {activePlayers.length} playing
+                {submittedCount}/{activePlayers.length} ready
               </span>
             </div>
 
@@ -260,7 +357,7 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
                 <div
                   key={p.playerId}
                   className={`flex items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 ${
-                    p.lockedIn
+                    p.currentQuestionSubmitted
                       ? 'border-emerald-500/45 bg-emerald-950/35'
                       : 'border-slate-800 bg-slate-950/60'
                   }`}
@@ -272,16 +369,17 @@ export const ScattergoriesArena: React.FC<ScattergoriesArenaProps> = ({
                     <p className="text-xs text-slate-400 font-mono-num">
                       {p.isSpectator
                         ? 'Joining next round'
-                        : p.lockedIn
-                          ? 'Locked in'
-                          : `${p.answeredCount}/${sg.categories.length} filled`}
+                        : p.currentQuestionSubmitted
+                          ? 'Answered'
+                          : 'Thinking...'}
+                      {!p.isSpectator ? ` · ${p.score} pts` : ''}
                     </p>
                   </div>
-                  {p.lockedIn ? (
+                  {p.currentQuestionSubmitted ? (
                     <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
                   ) : (
-                    <span className="font-mono-num text-xs font-semibold text-amber-300 shrink-0">
-                      {p.score} pts
+                    <span className="font-mono-num text-xs text-slate-500 shrink-0">
+                      {p.answeredCount}/{sg.categories.length}
                     </span>
                   )}
                 </div>

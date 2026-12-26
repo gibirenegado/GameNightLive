@@ -109,7 +109,16 @@ function shuffleOptionsWithCorrect(
 }
 
 function resolveSmarter5thPack(raw?: string): Smarter5thPack {
-  if (raw === 'agriculture' || raw === 'philippines') return raw;
+  if (
+    raw === 'agriculture' ||
+    raw === 'philippines' ||
+    raw === 'ph_politics' ||
+    raw === 'opm_music' ||
+    raw === 'anime_pop' ||
+    raw === 'world_travel'
+  ) {
+    return raw;
+  }
   return 'classroom';
 }
 

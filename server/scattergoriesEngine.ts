@@ -27,6 +27,7 @@ const CHALLENGE_DURATION_SEC = 10;
 interface InternalScatterPlayerRound {
   isSpectator: boolean;
   answers: string[];
+  submitted: boolean[];
   lockedIn: boolean;
   lockedInAtMs: number | null;
 }
@@ -67,7 +68,10 @@ export interface InternalScattergoriesRuntime {
   usedCategoryKeys: Set<string>;
   rollNonce: number;
   categories: string[];
+  currentQuestionIndex: number;
+  questionTransitioning: boolean;
   answeringStartedAtMs: number | null;
+  questionStartedAtMs: number | null;
   timerEndsAt: number | null;
   timerDurationSec: number;
   timerPaused: boolean;
@@ -87,6 +91,7 @@ export interface InternalScattergoriesRuntime {
   superlatives: ScattergoriesSuperlative[];
   // Timers
   phaseTimer?: NodeJS.Timeout;
+  questionAdvanceTimer?: NodeJS.Timeout;
   challengeTimer?: NodeJS.Timeout;
   challengeCloseTimer?: NodeJS.Timeout;
 }
@@ -112,6 +117,8 @@ function sanitizePack(raw: unknown): ScattergoriesCategoryPack {
     raw === 'classic_mix' ||
     raw === 'pop_culture' ||
     raw === 'all_ages_family' ||
+    raw === 'philippines' ||
+    raw === 'philippine_agriculture' ||
     raw === 'custom'
   ) {
     return raw;
@@ -138,6 +145,23 @@ export function sanitizeScattergoriesSettings(
         )
       : [...(base.customCategories || [])];
 
+  const baseQuestionTimer = clampNum(
+    base.questionTimerSec ?? DEFAULT_SCATTERGORIES_SETTINGS.questionTimerSec ?? 20,
+    5,
+    120,
+    20
+  );
+  let questionTimerSec = baseQuestionTimer;
+  if (input?.questionTimerSec !== undefined) {
+    questionTimerSec = clampNum(input.questionTimerSec, 5, 120, baseQuestionTimer);
+  } else if (
+    input?.timerDurationSec !== undefined &&
+    Number(input.timerDurationSec) >= 5 &&
+    Number(input.timerDurationSec) <= 120
+  ) {
+    questionTimerSec = clampNum(input.timerDurationSec, 5, 120, baseQuestionTimer);
+  }
+
   return {
     totalRounds: clampNum(input?.totalRounds, 1, 15, base.totalRounds),
     categoriesPerRound:
@@ -146,7 +170,8 @@ export function sanitizeScattergoriesSettings(
         : Number(input?.categoriesPerRound) === 12
           ? 12
           : base.categoriesPerRound,
-    timerDurationSec: clampNum(input?.timerDurationSec, 30, 300, base.timerDurationSec),
+    questionTimerSec,
+    timerDurationSec: questionTimerSec,
     letterPool:
       input?.letterPool === 'full_26' || input?.letterPool === 'standard_20'
         ? input.letterPool
@@ -168,17 +193,21 @@ export function sanitizeScattergoriesSettings(
 export function createScattergoriesRuntime(
   config?: GameTemplate['scattergories']
 ): InternalScattergoriesRuntime {
+  const settings = sanitizeScattergoriesSettings(config?.settings);
   return {
-    settings: sanitizeScattergoriesSettings(config?.settings),
+    settings,
     roundNumber: 0,
     letter: null,
     usedLetters: [],
     usedCategoryKeys: new Set(),
     rollNonce: 0,
     categories: [],
+    currentQuestionIndex: 0,
+    questionTransitioning: false,
     answeringStartedAtMs: null,
+    questionStartedAtMs: null,
     timerEndsAt: null,
-    timerDurationSec: 120,
+    timerDurationSec: settings.questionTimerSec ?? 20,
     timerPaused: false,
     timerPausedRemainingMs: null,
     cumulativeScores: {},
@@ -199,6 +228,10 @@ export function clearScattergoriesTimers(rt?: InternalScattergoriesRuntime) {
   if (rt.phaseTimer) {
     clearTimeout(rt.phaseTimer);
     rt.phaseTimer = undefined;
+  }
+  if (rt.questionAdvanceTimer) {
+    clearTimeout(rt.questionAdvanceTimer);
+    rt.questionAdvanceTimer = undefined;
   }
   if (rt.challengeTimer) {
     clearTimeout(rt.challengeTimer);
@@ -236,9 +269,11 @@ export function ensureScattergoriesPlayerInit(
 
   if (!rt.playerRound[player.id]) {
     const isMidRound = adapter.phase !== 'lobby' && adapter.phase !== 'game_over';
+    const len = rt.categories.length || rt.settings.categoriesPerRound;
     rt.playerRound[player.id] = {
       isSpectator: isMidRound,
-      answers: Array.from({ length: rt.categories.length || rt.settings.categoriesPerRound }, () => ''),
+      answers: Array.from({ length: len }, () => ''),
+      submitted: Array.from({ length: len }, () => false),
       lockedIn: false,
       lockedInAtMs: null,
     };
@@ -538,7 +573,11 @@ function getNextNonEmptyCategoryIndex(
   return -1;
 }
 
-function scheduleAnsweringTimer(adapter: ScattergoriesSessionAdapter, durationMs: number) {
+function getQuestionTimerSec(rt: InternalScattergoriesRuntime): number {
+  return clampNum(rt.settings.questionTimerSec ?? DEFAULT_SCATTERGORIES_SETTINGS.questionTimerSec ?? 20, 5, 120, 20);
+}
+
+function scheduleQuestionTimer(adapter: ScattergoriesSessionAdapter, durationMs: number) {
   const rt = adapter.scattergories;
   if (!rt) return;
   if (rt.phaseTimer) {
@@ -550,8 +589,78 @@ function scheduleAnsweringTimer(adapter: ScattergoriesSessionAdapter, durationMs
   rt.timerEndsAt = Date.now() + durationMs;
   rt.phaseTimer = setTimeout(() => {
     rt.phaseTimer = undefined;
-    endAnsweringAndStartReview(adapter, true);
+    advanceQuestionOrFinish(adapter, true, false);
   }, durationMs);
+}
+
+function startCurrentQuestion(adapter: ScattergoriesSessionAdapter, playRevealCue: boolean) {
+  const rt = adapter.scattergories;
+  if (!rt || adapter.phase !== 'scatter_answering') return;
+  if (rt.questionAdvanceTimer) {
+    clearTimeout(rt.questionAdvanceTimer);
+    rt.questionAdvanceTimer = undefined;
+  }
+  rt.questionTransitioning = false;
+  rt.questionStartedAtMs = Date.now();
+  const qSec = getQuestionTimerSec(rt);
+  rt.timerDurationSec = qSec;
+  scheduleQuestionTimer(adapter, qSec * 1000);
+  if (playRevealCue) {
+    playCueIfEnabled(adapter, 'reveal');
+  }
+  adapter.broadcast();
+}
+
+function advanceQuestionOrFinish(
+  adapter: ScattergoriesSessionAdapter,
+  fromTimeout: boolean,
+  fromAllSubmitted: boolean
+) {
+  const rt = adapter.scattergories;
+  if (!rt || adapter.phase !== 'scatter_answering') return;
+
+  if (rt.phaseTimer) {
+    clearTimeout(rt.phaseTimer);
+    rt.phaseTimer = undefined;
+  }
+  if (rt.questionAdvanceTimer) {
+    clearTimeout(rt.questionAdvanceTimer);
+    rt.questionAdvanceTimer = undefined;
+  }
+
+  const nextIdx = rt.currentQuestionIndex + 1;
+  const isLast = nextIdx >= rt.categories.length;
+
+  const commitTransition = () => {
+    rt.questionTransitioning = false;
+    if (adapter.phase !== 'scatter_answering') return;
+    if (isLast) {
+      endAnsweringAndStartReview(adapter, fromTimeout);
+    } else {
+      rt.currentQuestionIndex = nextIdx;
+      startCurrentQuestion(adapter, true);
+    }
+  };
+
+  if (fromAllSubmitted) {
+    if (rt.questionTransitioning) return;
+    rt.questionTransitioning = true;
+    rt.timerEndsAt = null;
+    rt.timerPaused = false;
+    rt.timerPausedRemainingMs = null;
+    playCueIfEnabled(adapter, 'correct');
+    adapter.broadcast();
+    rt.questionAdvanceTimer = setTimeout(() => {
+      rt.questionAdvanceTimer = undefined;
+      commitTransition();
+    }, 650);
+    return;
+  }
+
+  if (fromTimeout && !isLast) {
+    playCueIfEnabled(adapter, 'paper_scratch');
+  }
+  commitTransition();
 }
 
 function beginRoundRoll(adapter: ScattergoriesSessionAdapter, isReroll = false) {
@@ -560,10 +669,12 @@ function beginRoundRoll(adapter: ScattergoriesSessionAdapter, isReroll = false) 
 
   clearScattergoriesTimers(rt);
   rt.activeChallenge = null;
+  rt.questionTransitioning = false;
 
   if (!isReroll) {
     rt.roundNumber += 1;
     rt.categories = pickCategoriesForRound(rt);
+    rt.currentQuestionIndex = 0;
     rt.answerMeta = {};
     rt.manualGroupCounter = 0;
     rt.reviewCategories = [];
@@ -579,17 +690,26 @@ function beginRoundRoll(adapter: ScattergoriesSessionAdapter, isReroll = false) 
       rt.playerRound[p.id] = {
         isSpectator: false,
         answers: Array.from({ length: rt.categories.length }, () => ''),
+        submitted: Array.from({ length: rt.categories.length }, () => false),
         lockedIn: false,
         lockedInAtMs: null,
       };
+    }
+  } else {
+    rt.currentQuestionIndex = 0;
+    for (const pr of Object.values(rt.playerRound)) {
+      pr.submitted = Array.from({ length: rt.categories.length }, () => false);
+      pr.lockedIn = false;
+      pr.lockedInAtMs = null;
     }
   }
 
   rt.letter = pickLetter(rt);
   rt.rollNonce += 1;
   rt.answeringStartedAtMs = null;
+  rt.questionStartedAtMs = null;
   rt.timerEndsAt = Date.now() + ROLL_ANIMATION_MS;
-  rt.timerDurationSec = rt.settings.timerDurationSec;
+  rt.timerDurationSec = getQuestionTimerSec(rt);
   rt.timerPaused = false;
   rt.timerPausedRemainingMs = null;
   adapter.phase = 'scatter_roll';
@@ -608,11 +728,9 @@ function startAnsweringPhase(adapter: ScattergoriesSessionAdapter) {
   if (!rt || adapter.phase !== 'scatter_roll') return;
 
   adapter.phase = 'scatter_answering';
+  rt.currentQuestionIndex = 0;
   rt.answeringStartedAtMs = Date.now();
-  rt.timerDurationSec = rt.settings.timerDurationSec;
-  scheduleAnsweringTimer(adapter, rt.settings.timerDurationSec * 1000);
-  playCueIfEnabled(adapter, 'reveal');
-  adapter.broadcast();
+  startCurrentQuestion(adapter, true);
 }
 
 export function startScattergoriesGame(adapter: ScattergoriesSessionAdapter) {
@@ -913,19 +1031,21 @@ export function handleScattergoriesPlayerAction(
 
   switch (type) {
     case 'player:scatter_update_answers': {
-      if (adapter.phase !== 'scatter_answering' || pr.isSpectator || pr.lockedIn) {
+      if (adapter.phase !== 'scatter_answering' || pr.isSpectator || rt.questionTransitioning) {
         return true;
       }
-      if (Array.isArray(msg.answers)) {
-        const rawAnswers = msg.answers;
-        const nextAnswers = Array.from({ length: rt.categories.length }, (_, idx) =>
-          String(rawAnswers[idx] ?? '').slice(0, 80)
-        );
-        pr.answers = nextAnswers;
-      } else if (typeof msg.index === 'number') {
+      if (typeof msg.index === 'number') {
         const idx = Math.floor(msg.index);
-        if (idx >= 0 && idx < rt.categories.length) {
-          pr.answers[idx] = String(msg.value ?? '').slice(0, 80);
+        if (idx === rt.currentQuestionIndex && idx >= 0 && idx < rt.categories.length) {
+          if (!pr.submitted[idx]) {
+            pr.answers[idx] = String(msg.value ?? '').slice(0, 80);
+          }
+        }
+      } else if (Array.isArray(msg.answers)) {
+        const rawAnswers = msg.answers;
+        const idx = rt.currentQuestionIndex;
+        if (idx >= 0 && idx < rt.categories.length && !pr.submitted[idx]) {
+          pr.answers[idx] = String(rawAnswers[idx] ?? '').slice(0, 80);
         }
       }
       adapter.broadcast();
@@ -933,41 +1053,57 @@ export function handleScattergoriesPlayerAction(
     }
 
     case 'player:scatter_lock_in': {
-      if (adapter.phase !== 'scatter_answering' || pr.isSpectator) {
+      if (adapter.phase !== 'scatter_answering' || pr.isSpectator || rt.questionTransitioning) {
         return true;
       }
-      if (Array.isArray(msg.answers)) {
-        const rawAnswers = msg.answers;
-        pr.answers = Array.from({ length: rt.categories.length }, (_, idx) =>
-          String(rawAnswers[idx] ?? '').slice(0, 80)
-        );
+      const qIdx =
+        typeof msg.index === 'number'
+          ? Math.floor(msg.index)
+          : rt.currentQuestionIndex;
+      if (qIdx !== rt.currentQuestionIndex || qIdx < 0 || qIdx >= rt.categories.length) {
+        return true;
       }
-      if (!pr.lockedIn) {
+
+      if (msg.value !== undefined) {
+        pr.answers[qIdx] = String(msg.value ?? '').slice(0, 80);
+      } else if (Array.isArray(msg.answers)) {
+        const rawAnswers = msg.answers;
+        pr.answers[qIdx] = String(rawAnswers[qIdx] ?? '').slice(0, 80);
+      }
+
+      if (msg.unlock === true) {
+        pr.submitted[qIdx] = false;
+        pr.lockedIn = false;
+        adapter.broadcast();
+        return true;
+      }
+
+      if (!pr.submitted[qIdx]) {
+        pr.submitted[qIdx] = true;
         pr.lockedIn = true;
-        const elapsed = rt.answeringStartedAtMs
-          ? Math.max(500, Date.now() - rt.answeringStartedAtMs)
+        const elapsed = rt.questionStartedAtMs
+          ? Math.max(300, Date.now() - rt.questionStartedAtMs)
           : null;
         pr.lockedInAtMs = elapsed;
-        if (elapsed !== null) {
+        if (elapsed !== null && pr.answers[qIdx]?.trim()) {
           const st = getOrCreateStats(rt, playerId);
           st.lockInsCount += 1;
           if (st.fastestLockMs === null || elapsed < st.fastestLockMs) {
             st.fastestLockMs = elapsed;
           }
         }
-      } else if (msg.unlock === true) {
-        pr.lockedIn = false;
       }
-      // Check if every connected active player locked in -> auto-finish sprint
+
+      // Auto push through when all connected active players have answered the current question!
       const activePlayers = adapter.players.filter((p) => {
         const r = rt.playerRound[p.id];
         return r && !r.isSpectator && p.connected;
       });
       if (
         activePlayers.length > 0 &&
-        activePlayers.every((p) => rt.playerRound[p.id]?.lockedIn)
+        activePlayers.every((p) => Boolean(rt.playerRound[p.id]?.submitted[qIdx]))
       ) {
-        endAnsweringAndStartReview(adapter, false);
+        advanceQuestionOrFinish(adapter, false, true);
         return true;
       }
       adapter.broadcast();
@@ -1039,7 +1175,7 @@ export function handleScattergoriesHostAction(
     }
 
     case 'host:scatter_adjust_timer': {
-      if (adapter.phase !== 'scatter_answering') return true;
+      if (adapter.phase !== 'scatter_answering' || rt.questionTransitioning) return true;
       const action = String(msg.action || '');
       if (action === 'pause' && !rt.timerPaused && rt.timerEndsAt) {
         const rem = Math.max(1000, rt.timerEndsAt - Date.now());
@@ -1052,11 +1188,11 @@ export function handleScattergoriesHostAction(
         rt.timerEndsAt = null;
         adapter.broadcast();
       } else if (action === 'resume' && rt.timerPaused) {
-        const rem = Math.max(1000, rt.timerPausedRemainingMs || 15000);
-        scheduleAnsweringTimer(adapter, rem);
+        const rem = Math.max(1000, rt.timerPausedRemainingMs || 10000);
+        scheduleQuestionTimer(adapter, rem);
         adapter.broadcast();
       } else if (action === 'add_sec') {
-        const deltaSec = clampNum(msg.deltaSec, -60, 120, 30);
+        const deltaSec = clampNum(msg.deltaSec, -60, 120, 10);
         if (rt.timerPaused) {
           rt.timerPausedRemainingMs = Math.max(
             2000,
@@ -1064,16 +1200,30 @@ export function handleScattergoriesHostAction(
           );
         } else if (rt.timerEndsAt) {
           const nextRem = Math.max(2000, rt.timerEndsAt - Date.now() + deltaSec * 1000);
-          scheduleAnsweringTimer(adapter, nextRem);
+          scheduleQuestionTimer(adapter, nextRem);
         }
+        adapter.broadcast();
+      } else if (action === 'set_default') {
+        const nextSec = clampNum(msg.seconds, 5, 120, 20);
+        rt.settings = {
+          ...rt.settings,
+          questionTimerSec: nextSec,
+          timerDurationSec: nextSec,
+        };
         adapter.broadcast();
       }
       return true;
     }
 
+    case 'host:scatter_next_question': {
+      if (adapter.phase !== 'scatter_answering') return true;
+      advanceQuestionOrFinish(adapter, false, false);
+      return true;
+    }
+
     case 'host:scatter_end_answering': {
       if (adapter.phase !== 'scatter_answering') return true;
-      endAnsweringAndStartReview(adapter, true);
+      endAnsweringAndStartReview(adapter, false);
       return true;
     }
 
@@ -1245,6 +1395,9 @@ export function buildScattergoriesPublicView(
           : p.score - prior;
       const answeredCount = pr ? pr.answers.filter((a) => a.trim().length > 0).length : 0;
 
+      const currentSubmitted = Boolean(
+        pr && pr.submitted[rt.currentQuestionIndex]
+      );
       return {
         playerId: p.id,
         playerName: p.name,
@@ -1252,7 +1405,8 @@ export function buildScattergoriesPublicView(
         roundScore: latestHist,
         connected: p.connected,
         isSpectator: pr ? pr.isSpectator : false,
-        lockedIn: pr ? pr.lockedIn : false,
+        lockedIn: currentSubmitted,
+        currentQuestionSubmitted: currentSubmitted,
         answeredCount,
         lockedInAtMs: pr ? pr.lockedInAtMs : null,
       };
@@ -1288,6 +1442,9 @@ export function buildScattergoriesPublicView(
     viewerPlayerId && viewerRound
       ? [...viewerRound.answers]
       : [];
+  const myCurrentSubmitted = Boolean(
+    viewerRound && viewerRound.submitted[rt.currentQuestionIndex]
+  );
 
   return {
     settings: rt.settings,
@@ -1297,6 +1454,9 @@ export function buildScattergoriesPublicView(
     usedLetters: [...rt.usedLetters],
     rollNonce: rt.rollNonce,
     categories: adapter.phase === 'lobby' ? [] : [...rt.categories],
+    currentQuestionIndex: rt.currentQuestionIndex,
+    totalQuestions: rt.categories.length,
+    questionTransitioning: rt.questionTransitioning,
     timerEndsAt: rt.timerEndsAt,
     timerDurationSec: rt.timerDurationSec,
     timerPaused: rt.timerPaused,
@@ -1313,7 +1473,8 @@ export function buildScattergoriesPublicView(
     superlatives: rt.superlatives,
     myIsSpectator: viewerRound ? viewerRound.isSpectator : false,
     myAnswers,
-    myLockedIn: viewerRound ? viewerRound.lockedIn : false,
+    myLockedIn: myCurrentSubmitted,
+    myCurrentSubmitted,
     myChallengeVote:
       viewerPlayerId && rt.activeChallenge
         ? rt.activeChallenge.votes[viewerPlayerId] || null

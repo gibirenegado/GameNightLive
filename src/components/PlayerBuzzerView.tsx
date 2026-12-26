@@ -77,8 +77,8 @@ interface PlayerBuzzerViewProps {
   }) => void;
   onMafiaSkipToVote?: () => void;
   onMafiaCastVote?: (targetPlayerId: string) => void;
-  onScatterUpdateAnswers?: (answers: string[]) => void;
-  onScatterLockIn?: (answers: string[], unlock?: boolean) => void;
+  onScatterUpdateAnswers?: (index: number, value: string) => void;
+  onScatterLockIn?: (index: number, value: string, unlock?: boolean) => void;
   onScatterChallenge?: (categoryIndex: number, targetPlayerId: string) => void;
   onScatterVoteChallenge?: (vote: 'valid' | 'invalid') => void;
   onLeaveSession: () => void;
@@ -163,8 +163,8 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
       <PlayerScattergoriesView
         session={session}
         playerId={playerId}
-        onUpdateAnswers={(answers) => onScatterUpdateAnswers?.(answers)}
-        onLockIn={(answers, unlock) => onScatterLockIn?.(answers, unlock)}
+        onUpdateAnswer={(index, value) => onScatterUpdateAnswers?.(index, value)}
+        onSubmitQuestion={(index, value, unlock) => onScatterLockIn?.(index, value, unlock)}
         onChallenge={(catIdx, targetId) => onScatterChallenge?.(catIdx, targetId)}
         onVoteChallenge={(vote) => onScatterVoteChallenge?.(vote)}
         onLeaveSession={onLeaveSession}

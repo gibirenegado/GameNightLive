@@ -8,6 +8,7 @@ import {
 } from '../src/utils/dond.ts';
 import { DEFAULT_MAFIA_SETTINGS } from '../src/utils/mafia.ts';
 import { DEFAULT_SCATTERGORIES_SETTINGS } from '../src/data/scattergoriesCategories.ts';
+import { EXTRA_BUILTIN_GAMES } from './extraBuiltinGames.ts';
 
 export interface StoredGameTemplate extends GameTemplate {
   lockPin?: string;
@@ -536,9 +537,9 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
   },
   {
     id: 'builtin_floor_ultimate',
-    title: 'The Floor: 18-Category Mega Showdown',
+    title: 'The Floor: 26-Category Mega Showdown',
     description:
-      'Head-to-head rapid-fire picture duel across 18 categories (908 total pictures)—featuring real photography, 56 World Flags, and 52 glossy Brand Emblems across Landmarks, Food, Fruits & Veggies, Animals, Sea Life, Music, Science, Sports, Vehicles, Cinema, Philippine Heritage, Objects, Mythology, Nature, Fashion, and Dinosaurs.',
+      'Head-to-head rapid-fire duel across 26 categories (908 pictures + 160 clues)—featuring real photography, 56 World Flags, 52 Brand Emblems, plus Philippine Politics, OPM & P-Pop, Celebrities, World Travel & IATA, Anime, K-Pop & K-Drama, Video Games & Esports, and Philippine Agriculture.',
     mode: 'the_floor',
     createdAt: '2026-01-18T08:00:00.000Z',
     updatedAt: '2026-01-18T08:00:00.000Z',
@@ -815,7 +816,8 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
       settings: {
         ...DEFAULT_SCATTERGORIES_SETTINGS,
         categoryPack: 'pop_culture',
-        timerDurationSec: 90,
+        questionTimerSec: 15,
+        timerDurationSec: 15,
       },
     },
   },
@@ -823,7 +825,7 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
     id: 'builtin_scattergories_family',
     title: 'Scattergories: All-Ages Family',
     description:
-      'Clean, laugh-out-loud word sprints perfect for family game nights, kids, classrooms, and mixed-age gatherings.',
+      'Clean, laugh-out-loud word prompts perfect for family game nights, kids, classrooms, and mixed-age gatherings.',
     mode: 'scattergories',
     createdAt: '2026-01-25T08:10:00.000Z',
     updatedAt: '2026-01-25T08:10:00.000Z',
@@ -833,10 +835,50 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
         ...DEFAULT_SCATTERGORIES_SETTINGS,
         categoryPack: 'all_ages_family',
         categoriesPerRound: 10,
-        timerDurationSec: 120,
+        questionTimerSec: 20,
+        timerDurationSec: 20,
       },
     },
   },
+  {
+    id: 'builtin_scattergories_philippines',
+    title: 'Scattergories: Philippines',
+    description:
+      '40 uniquely Pinoy categories covering provinces, ulam, street foods, kakanin, festivals, OPM, heroes, sari-sari stores, and everyday Filipino life.',
+    mode: 'scattergories',
+    createdAt: '2026-01-26T08:00:00.000Z',
+    updatedAt: '2026-01-26T08:00:00.000Z',
+    isBuiltIn: true,
+    scattergories: {
+      settings: {
+        ...DEFAULT_SCATTERGORIES_SETTINGS,
+        categoryPack: 'philippines',
+        categoriesPerRound: 12,
+        questionTimerSec: 20,
+        timerDurationSec: 20,
+      },
+    },
+  },
+  {
+    id: 'builtin_scattergories_ph_agriculture',
+    title: 'Scattergories: Philippine Agriculture',
+    description:
+      '40 specialized Philippine agriculture categories covering palay, corn, high-value crops, fruits, livestock, aquaculture, pests, tools, soils, and PH agri institutes.',
+    mode: 'scattergories',
+    createdAt: '2026-01-26T08:05:00.000Z',
+    updatedAt: '2026-01-26T08:05:00.000Z',
+    isBuiltIn: true,
+    scattergories: {
+      settings: {
+        ...DEFAULT_SCATTERGORIES_SETTINGS,
+        categoryPack: 'philippine_agriculture',
+        categoriesPerRound: 12,
+        questionTimerSec: 25,
+        timerDurationSec: 25,
+      },
+    },
+  },
+  ...EXTRA_BUILTIN_GAMES,
 ];
 
 function ensureDbFile(): DatabaseSchema {
@@ -894,7 +936,8 @@ function ensureDbFile(): DatabaseSchema {
           mergedGames[idx] = {
             ...mergedGames[idx],
             title:
-              mergedGames[idx].title === 'The Floor: 12-Category Arena Showdown'
+              mergedGames[idx].title === 'The Floor: 12-Category Arena Showdown' ||
+              mergedGames[idx].title === 'The Floor: 18-Category Mega Showdown'
                 ? b.title
                 : mergedGames[idx].title,
             description: b.description,

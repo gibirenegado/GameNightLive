@@ -1183,9 +1183,18 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       <h3 className="font-display text-base font-bold text-white mb-2">
                         Challenge Question Pack &amp; Difficulty Curve
                       </h3>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        {(['classroom', 'agriculture', 'philippines'] as Smarter5thPack[]).map(
-                          (packId) => {
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {(
+                          [
+                            'classroom',
+                            'agriculture',
+                            'philippines',
+                            'ph_politics',
+                            'opm_music',
+                            'anime_pop',
+                            'world_travel',
+                          ] as Smarter5thPack[]
+                        ).map((packId) => {
                             const pm = SMARTER_5TH_PACK_META[packId];
                             const selected = (smarter5th.settings.pack || 'classroom') === packId;
                             return (
@@ -1212,8 +1221,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                                 </p>
                               </button>
                             );
-                          }
-                        )}
+                        })}
                       </div>
                     </div>
 
@@ -1592,26 +1600,51 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
 
                       <div>
                         <label className="block text-xs text-slate-400 mb-1">
-                          Sprint Timer Duration
+                          Seconds per Question (5–120s)
                         </label>
-                        <select
-                          value={scattergories.settings.timerDurationSec}
-                          onChange={(e) =>
+                        <input
+                          type="number"
+                          min={5}
+                          max={120}
+                          value={scattergories.settings.questionTimerSec ?? 20}
+                          onChange={(e) => {
+                            const val = Math.max(5, Math.min(120, Number(e.target.value) || 20));
                             setScattergories((p) => ({
                               ...p,
                               settings: {
                                 ...p.settings,
-                                timerDurationSec: Number(e.target.value) as ScattergoriesSettings['timerDurationSec'],
+                                questionTimerSec: val,
+                                timerDurationSec: val,
                               },
-                            }))
-                          }
+                            }));
+                          }}
                           className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
-                        >
-                          <option value={60}>60 seconds</option>
-                          <option value={90}>90 seconds</option>
-                          <option value={120}>120 seconds (Default)</option>
-                          <option value={180}>180 seconds</option>
-                        </select>
+                        />
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {[10, 15, 20, 30, 45, 60].map((sec) => (
+                            <button
+                              key={sec}
+                              type="button"
+                              onClick={() =>
+                                setScattergories((p) => ({
+                                  ...p,
+                                  settings: {
+                                    ...p.settings,
+                                    questionTimerSec: sec,
+                                    timerDurationSec: sec,
+                                  },
+                                }))
+                              }
+                              className={`rounded-md px-2 py-0.5 text-[11px] font-mono-num font-semibold cursor-pointer ${
+                                (scattergories.settings.questionTimerSec ?? 20) === sec
+                                  ? 'bg-emerald-500 text-slate-950'
+                                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                              }`}
+                            >
+                              {sec}s
+                            </button>
+                          ))}
+                        </div>
                       </div>
 
                       <div>
@@ -2894,19 +2927,26 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
               </div>
             ) : null}
             {activeTab === 'content' && mode === 'smarter_5th_grader' && (() => {
+              const rawPack = smarter5th.settings.pack;
               const activePack: Smarter5thPack =
-                smarter5th.settings.pack === 'agriculture' ||
-                smarter5th.settings.pack === 'philippines'
-                  ? smarter5th.settings.pack
-                  : 'classroom';
+                rawPack && rawPack in SMARTER_5TH_PACK_META ? rawPack : 'classroom';
               const packMeta = SMARTER_5TH_PACK_META[activePack];
               const subCatMap = getSubCategoryMapForPack(activePack);
               const subCatKeys = Object.keys(subCatMap);
               return (
               <div className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                  {(['classroom', 'agriculture', 'philippines'] as Smarter5thPack[]).map(
-                    (packId) => {
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {(
+                    [
+                      'classroom',
+                      'agriculture',
+                      'philippines',
+                      'ph_politics',
+                      'opm_music',
+                      'anime_pop',
+                      'world_travel',
+                    ] as Smarter5thPack[]
+                  ).map((packId) => {
                       const pm = SMARTER_5TH_PACK_META[packId];
                       const selected = activePack === packId;
                       return (
@@ -2931,8 +2971,7 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           </p>
                         </button>
                       );
-                    }
-                  )}
+                  })}
                 </div>
 
                 <div className="rounded-xl border border-emerald-500/30 bg-[#0F3D2E]/50 p-4 flex flex-wrap items-center justify-between gap-3">
@@ -3298,6 +3337,8 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                 'classic_mix',
                 'pop_culture',
                 'all_ages_family',
+                'philippines',
+                'philippine_agriculture',
                 'custom',
               ];
               const activeBank =

@@ -17,8 +17,8 @@ import { ScattergoriesDie } from './ScattergoriesDie';
 interface PlayerScattergoriesViewProps {
   session: LiveSessionState;
   playerId: string;
-  onUpdateAnswers: (answers: string[]) => void;
-  onLockIn: (answers: string[], unlock?: boolean) => void;
+  onUpdateAnswer: (index: number, value: string) => void;
+  onSubmitQuestion: (index: number, value: string, unlock?: boolean) => void;
   onChallenge: (categoryIndex: number, targetPlayerId: string) => void;
   onVoteChallenge: (vote: 'valid' | 'invalid') => void;
   onLeaveSession: () => void;
@@ -27,46 +27,55 @@ interface PlayerScattergoriesViewProps {
 export const PlayerScattergoriesView: React.FC<PlayerScattergoriesViewProps> = ({
   session,
   playerId,
-  onUpdateAnswers,
-  onLockIn,
+  onUpdateAnswer,
+  onSubmitQuestion,
   onChallenge,
   onVoteChallenge,
   onLeaveSession,
 }) => {
   const sg = session.scattergories;
   const me = session.players.find((p) => p.id === playerId);
-  const [draft, setDraft] = useState<string[]>([]);
-  const lastRoundSyncedRef = useRef<number>(-1);
+  const [value, setValue] = useState('');
+  const lastSyncKeyRef = useRef<string>('');
   const debounceTimerRef = useRef<number | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Sync & restore saved draft answers on round start or phone reconnection/refresh
+  const currentQuestionIndex = sg?.currentQuestionIndex ?? 0;
+
+  // Sync draft answer whenever round or active question changes, or on reconnect
   useEffect(() => {
-    if (!sg) return;
-    const expectedLen = sg.categories.length;
-    if (expectedLen === 0) return;
+    if (!sg || session.phase !== 'scatter_answering') return;
+    const key = `${sg.roundNumber}:${currentQuestionIndex}`;
+    const serverVal = sg.myAnswers?.[currentQuestionIndex] ?? '';
 
-    const serverAnswers = sg.myAnswers || [];
-    const normalizedServer = Array.from({ length: expectedLen }, (_, i) => serverAnswers[i] ?? '');
-
-    if (lastRoundSyncedRef.current !== sg.roundNumber) {
-      lastRoundSyncedRef.current = sg.roundNumber;
-      setDraft(normalizedServer);
+    if (lastSyncKeyRef.current !== key) {
+      if (debounceTimerRef.current !== null) {
+        window.clearTimeout(debounceTimerRef.current);
+        debounceTimerRef.current = null;
+      }
+      lastSyncKeyRef.current = key;
+      setValue(serverVal);
+      if (!sg.myCurrentSubmitted && !sg.myIsSpectator) {
+        window.setTimeout(() => {
+          inputRef.current?.focus();
+        }, 60);
+      }
       return;
     }
 
-    // When locked in or reconnecting with empty local draft, restore from server state
-    setDraft((prev) => {
-      if (sg.myLockedIn || prev.length !== expectedLen) {
-        return normalizedServer;
-      }
-      const localHasText = prev.some((v) => v.trim().length > 0);
-      const serverHasText = normalizedServer.some((v) => v.trim().length > 0);
-      if (!localHasText && serverHasText) {
-        return normalizedServer;
-      }
-      return prev;
-    });
-  }, [sg?.roundNumber, sg?.categories.length, sg?.myLockedIn, sg?.myAnswers]);
+    if (sg.myCurrentSubmitted) {
+      setValue(serverVal);
+    } else if (!value && serverVal) {
+      setValue(serverVal);
+    }
+  }, [
+    sg?.roundNumber,
+    currentQuestionIndex,
+    session.phase,
+    sg?.myCurrentSubmitted,
+    sg?.myIsSpectator,
+    sg?.myAnswers,
+  ]);
 
   useEffect(() => {
     return () => {
@@ -78,25 +87,24 @@ export const PlayerScattergoriesView: React.FC<PlayerScattergoriesViewProps> = (
 
   if (!sg) return null;
 
-  const handleAnswerChange = (index: number, value: string) => {
-    const next = [...draft];
-    next[index] = value;
-    setDraft(next);
-
+  const handleAnswerChange = (nextVal: string) => {
+    setValue(nextVal);
     if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
     }
+    const idx = currentQuestionIndex;
     debounceTimerRef.current = window.setTimeout(() => {
-      onUpdateAnswers(next);
-    }, 220);
+      onUpdateAnswer(idx, nextVal);
+    }, 180);
   };
 
-  const handleToggleLock = () => {
+  const handleSubmitOrEdit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (debounceTimerRef.current !== null) {
       window.clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = null;
     }
-    onLockIn(draft, sg.myLockedIn);
+    onSubmitQuestion(currentQuestionIndex, value, sg.myCurrentSubmitted);
   };
 
   // LOBBY
@@ -111,7 +119,7 @@ export const PlayerScattergoriesView: React.FC<PlayerScattergoriesViewProps> = (
             Welcome, {me?.name || 'Player'}
           </h2>
           <p className="text-sm text-slate-700">
-            {sg.totalRounds} Rounds · {sg.settings.categoriesPerRound} Categories · {sg.settings.timerDurationSec}s Timer
+            {sg.totalRounds} Rounds · {sg.settings.categoriesPerRound} Questions · {sg.settings.questionTimerSec ?? sg.settings.timerDurationSec}s / Question
           </p>
           <p className="text-xs text-slate-500 pt-2">
             Waiting for the host to roll the letter die...
@@ -158,33 +166,52 @@ export const PlayerScattergoriesView: React.FC<PlayerScattergoriesViewProps> = (
     );
   }
 
-  // ANSWERING PHASE (Pinned Sticky Header + Clipboard Ruled Inputs)
+  // ANSWERING PHASE (One Question at a Time)
   if (session.phase === 'scatter_answering') {
-    const filledCount = draft.filter((a) => a.trim().length > 0).length;
+    const qIdx = Math.max(0, Math.min(currentQuestionIndex, Math.max(0, sg.categories.length - 1)));
+    const prompt = sg.categories[qIdx] || '';
+    const activePlayers = sg.players.filter((p) => !p.isSpectator);
+    const readyCount = activePlayers.filter((p) => p.currentQuestionSubmitted).length;
+    const startsRight =
+      Boolean(value.trim()) &&
+      Boolean(sg.letter) &&
+      value
+        .trim()
+        .replace(/^(the|a|an)\s+/i, '')
+        .charAt(0)
+        .toUpperCase() === sg.letter!.toUpperCase();
 
     return (
       <div className="mx-auto max-w-lg pb-12">
-        {/* Compact Sticky Header (stays well under 15% of mobile viewport height) */}
+        {/* Compact Sticky Header (under 15% of mobile viewport height) */}
         <div className="sticky top-16 z-20 -mx-4 px-4 py-2.5 bg-[#0E1525]/95 backdrop-blur-md border-b border-slate-700/80 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-400 font-display text-2xl font-black text-slate-950 shadow">
               {sg.letter}
             </div>
             <div className="min-w-0">
-              <p className="text-xs font-semibold text-white truncate">
-                Round {sg.roundNumber}/{sg.totalRounds} · {filledCount}/{sg.categories.length}
+              <p className="text-xs font-semibold text-white truncate font-mono-num">
+                Q{qIdx + 1}/{sg.categories.length} · Rd {sg.roundNumber}/{sg.totalRounds}
               </p>
-              <p className="text-[11px] text-slate-400 truncate">
-                {sg.myLockedIn ? 'Answers locked in' : 'Auto-saving as you type'}
+              <p className="text-[11px] text-slate-400 truncate font-mono-num">
+                {sg.questionTransitioning
+                  ? 'All players answered!'
+                  : `${readyCount}/${activePlayers.length} submitted`}
               </p>
             </div>
           </div>
-          <CountdownBadge
-            timerEndsAt={sg.timerEndsAt}
-            pausedSecondsLeft={sg.timerPausedRemainingSec}
-            playTicks={false}
-            urgentThresholdSec={10}
-          />
+          {sg.questionTransitioning ? (
+            <span className="text-xs font-black text-emerald-400 whitespace-nowrap">
+              Next...
+            </span>
+          ) : (
+            <CountdownBadge
+              timerEndsAt={sg.timerEndsAt}
+              pausedSecondsLeft={sg.timerPausedRemainingSec}
+              playTicks={false}
+              urgentThresholdSec={5}
+            />
+          )}
         </div>
 
         {sg.myIsSpectator ? (
@@ -193,91 +220,103 @@ export const PlayerScattergoriesView: React.FC<PlayerScattergoriesViewProps> = (
               Spectating This Round
             </h3>
             <p className="text-sm text-slate-300">
-              You joined after Round {sg.roundNumber} began. Hang tight—you will automatically receive an answer sheet in Round {sg.roundNumber + 1}!
+              You joined after Round {sg.roundNumber} began. Hang tight—you will automatically join Round {sg.roundNumber + 1}!
             </p>
           </div>
         ) : (
-          <div className="mt-4 space-y-4">
-            {/* Clipboard Answer Sheet */}
+          <form onSubmit={handleSubmitOrEdit} className="mt-5 space-y-4">
+            {/* Single Focused Ivory Prompt Card */}
             <div className="rounded-2xl border border-amber-200/40 bg-[#FBF7EE] text-slate-900 shadow-2xl overflow-hidden">
               <div className="bg-[#1F2937] px-4 py-2.5 flex items-center justify-between text-xs text-slate-200">
-                <span className="font-semibold">
-                  {me?.name || 'Player'}&apos;s Answer Sheet
-                </span>
-                <span className="font-mono-num text-amber-300 font-bold">
-                  Letter {sg.letter}
+                <span className="font-semibold truncate">{me?.name || 'Player'}</span>
+                <span className="font-mono-num text-amber-300 font-bold whitespace-nowrap">
+                  Letter {sg.letter} · #{qIdx + 1}
                 </span>
               </div>
 
-              <div className="divide-y divide-slate-300/80">
-                {sg.categories.map((cat, idx) => {
-                  const val = draft[idx] ?? '';
-                  const startsRight =
-                    Boolean(val.trim()) &&
-                    sg.letter &&
-                    val
-                      .trim()
-                      .replace(/^(the|a|an)\s+/i, '')
-                      .charAt(0)
-                      .toUpperCase() === sg.letter.toUpperCase();
+              <div className="p-5 sm:p-6 space-y-5">
+                <h3 className="font-display text-2xl sm:text-3xl font-black text-slate-950 leading-tight text-balance">
+                  {prompt}
+                </h3>
 
-                  return (
-                    <div key={idx} className="px-4 py-3 flex items-start gap-3">
-                      <span className="mt-0.5 font-mono-num text-xs font-bold text-rose-700 w-5 shrink-0">
-                        {idx + 1}.
-                      </span>
-                      <div className="flex-1 min-w-0 space-y-1.5">
-                        <label
-                          htmlFor={`scatter-cat-${idx}`}
-                          className="block text-xs font-bold text-slate-700 leading-snug"
-                        >
-                          {cat}
-                        </label>
-                        <input
-                          id={`scatter-cat-${idx}`}
-                          type="text"
-                          maxLength={80}
-                          disabled={sg.myLockedIn || sg.timerPaused}
-                          value={val}
-                          onChange={(e) => handleAnswerChange(idx, e.target.value)}
-                          placeholder={`Starts with ${sg.letter}...`}
-                          autoComplete="off"
-                          className={`w-full border-b-2 bg-transparent pb-1.5 text-base font-semibold text-slate-950 placeholder:text-slate-400 focus:outline-none disabled:opacity-65 ${
-                            startsRight
-                              ? 'border-emerald-600 focus:border-emerald-700'
-                              : 'border-slate-300 focus:border-amber-500'
-                          }`}
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
+                <div className="space-y-2">
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    maxLength={80}
+                    disabled={sg.myCurrentSubmitted || sg.timerPaused || sg.questionTransitioning}
+                    value={value}
+                    onChange={(e) => handleAnswerChange(e.target.value)}
+                    placeholder={`Starts with ${sg.letter}...`}
+                    autoComplete="off"
+                    autoCapitalize="words"
+                    enterKeyHint="send"
+                    className={`w-full border-b-2 bg-transparent pb-2 text-xl font-bold text-slate-950 placeholder:text-slate-400 focus:outline-none disabled:opacity-70 ${
+                      startsRight
+                        ? 'border-emerald-600 focus:border-emerald-700'
+                        : 'border-slate-300 focus:border-amber-500'
+                    }`}
+                  />
+                  <p className="text-xs text-slate-500">
+                    {sg.timerPaused
+                      ? 'Timer paused by host.'
+                      : sg.questionTransitioning
+                        ? 'Moving to the next category...'
+                        : sg.myCurrentSubmitted
+                          ? `Submitted! Waiting for others (${readyCount}/${activePlayers.length}).`
+                          : startsRight
+                            ? `Starts with "${sg.letter}" — tap Submit when ready.`
+                            : 'Auto-saves as you type so timeouts keep your draft.'}
+                  </p>
+                </div>
               </div>
             </div>
 
-            {/* Lock In Button */}
-            <button
-              type="button"
-              onClick={handleToggleLock}
-              className={`w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-black transition-colors cursor-pointer ${
-                sg.myLockedIn
-                  ? 'border border-slate-700 bg-slate-900 text-amber-300 hover:bg-slate-800'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-500 shadow-lg'
-              }`}
-            >
-              {sg.myLockedIn ? (
-                <>
-                  <Unlock className="h-4 w-4" />
-                  Locked In — Tap to Edit
-                </>
-              ) : (
-                <>
-                  <Lock className="h-4 w-4" />
-                  Lock In Answers ({filledCount}/{sg.categories.length})
-                </>
-              )}
-            </button>
-          </div>
+            {/* Submit / Edit Action Button */}
+            {sg.questionTransitioning ? (
+              <div className="w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-black text-white">
+                <CheckCircle2 className="h-5 w-5" />
+                Everyone Answered!
+              </div>
+            ) : sg.myCurrentSubmitted ? (
+              <button
+                type="submit"
+                className="w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 px-5 py-3.5 text-sm font-black text-amber-300 hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                <Unlock className="h-4 w-4" />
+                Submitted — Tap to Edit
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={sg.timerPaused}
+                className="w-full min-h-[52px] inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-black text-white hover:bg-emerald-500 shadow-lg disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <Lock className="h-4 w-4" />
+                {value.trim() ? 'Submit Answer' : 'Pass / Skip Question'}
+              </button>
+            )}
+
+            {/* Question Progress Strip */}
+            <div className="flex flex-wrap items-center justify-center gap-1.5 pt-2">
+              {sg.categories.map((_, idx) => {
+                const isDone = idx < qIdx;
+                const isCurrent = idx === qIdx;
+                return (
+                  <span
+                    key={idx}
+                    className={`h-2 rounded-full transition-all ${
+                      isCurrent
+                        ? 'w-6 bg-amber-400'
+                        : isDone
+                          ? 'w-2 bg-emerald-500'
+                          : 'w-2 bg-slate-700'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          </form>
         )}
       </div>
     );

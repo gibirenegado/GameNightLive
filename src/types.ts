@@ -106,6 +106,14 @@ export type FloorCategoryType =
   | 'nature'
   | 'clothing'
   | 'dinosaurs'
+  | 'ph_politics'
+  | 'opm'
+  | 'celebrities'
+  | 'travel'
+  | 'anime'
+  | 'kpop_kdrama'
+  | 'gaming'
+  | 'ph_agriculture'
   | 'custom';
 
 export type FloorPromptType = 'flag' | 'visual_card' | 'image' | 'clue';
@@ -180,7 +188,14 @@ export interface Smarter5thCustomQuestion {
   correctAnswer: string;
 }
 
-export type Smarter5thPack = 'classroom' | 'agriculture' | 'philippines';
+export type Smarter5thPack =
+  | 'classroom'
+  | 'agriculture'
+  | 'philippines'
+  | 'ph_politics'
+  | 'opm_music'
+  | 'anime_pop'
+  | 'world_travel';
 
 export interface Smarter5thSettings {
   pack?: Smarter5thPack; // default 'classroom'
@@ -237,12 +252,15 @@ export type ScattergoriesCategoryPack =
   | 'classic_mix'
   | 'pop_culture'
   | 'all_ages_family'
+  | 'philippines'
+  | 'philippine_agriculture'
   | 'custom';
 
 export interface ScattergoriesSettings {
   totalRounds: number; // 1..15 (default 3)
   categoriesPerRound: 10 | 12; // default 12
-  timerDurationSec: number; // 30..300 (default 120)
+  questionTimerSec?: number; // 5..120 per-question timer (default 20)
+  timerDurationSec: number; // legacy field kept synced with questionTimerSec
   letterPool: ScattergoriesLetterPool;
   categoryPack: ScattergoriesCategoryPack;
   customCategories: string[];
@@ -311,6 +329,7 @@ export interface ScattergoriesPlayerRosterEntry {
   connected: boolean;
   isSpectator: boolean; // late joiners wait until next round
   lockedIn: boolean;
+  currentQuestionSubmitted: boolean;
   answeredCount: number;
   lockedInAtMs: number | null;
 }
@@ -323,6 +342,9 @@ export interface ScattergoriesLiveState {
   usedLetters: string[];
   rollNonce: number;
   categories: string[];
+  currentQuestionIndex: number;
+  totalQuestions: number;
+  questionTransitioning: boolean;
   timerEndsAt: number | null;
   timerDurationSec: number;
   timerPaused: boolean;
@@ -338,6 +360,7 @@ export interface ScattergoriesLiveState {
   myIsSpectator: boolean;
   myAnswers: string[];
   myLockedIn: boolean;
+  myCurrentSubmitted: boolean;
   myChallengeVote: 'valid' | 'invalid' | null;
 }
 

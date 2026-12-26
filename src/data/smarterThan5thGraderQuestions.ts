@@ -1,6 +1,10 @@
 import type { Smarter5thPack } from '../types.ts';
 import { SMARTER_AGRICULTURE_QUESTIONS } from './smarterAgricultureQuestions.ts';
 import { SMARTER_PHILIPPINES_QUESTIONS } from './smarterPhilippinesQuestions.ts';
+import { SMARTER_PH_POLITICS_QUESTIONS } from './smarterPhPoliticsQuestions.ts';
+import { SMARTER_OPM_QUESTIONS } from './smarterOpmQuestions.ts';
+import { SMARTER_ANIME_CELEB_QUESTIONS } from './smarterAnimeCelebQuestions.ts';
+import { SMARTER_TRAVEL_QUESTIONS } from './smarterTravelQuestions.ts';
 
 export interface Smarter5thQuestion {
   id: string;
@@ -369,11 +373,47 @@ export const SMARTER_5TH_PACK_META: Record<
     description:
       'From national symbols and geography in Grade 1 up to pre-colonial inscriptions, heroes, and landmark laws in Grade 6.',
   },
+  ph_politics: {
+    title: 'Philippine Politics & Civics',
+    shortLabel: 'PH Politics',
+    questionCount: SMARTER_PH_POLITICS_QUESTIONS.length,
+    categoryCount: new Set(SMARTER_PH_POLITICS_QUESTIONS.map((q) => q.subCategory)).size,
+    description:
+      'Barangays and elections in Grade 1 through the 1987 Constitution, impeachment rules, writs, and landmark laws in Grade 6.',
+  },
+  opm_music: {
+    title: 'OPM & Philippine Music',
+    shortLabel: 'OPM',
+    questionCount: SMARTER_OPM_QUESTIONS.length,
+    categoryCount: new Set(SMARTER_OPM_QUESTIONS.map((q) => q.subCategory)).size,
+    description:
+      'Folk songs, BINI, and SB19 in Grade 1 up to Manila Sound, Pinoy Rock legends, National Artists, and music history in Grade 6.',
+  },
+  anime_pop: {
+    title: 'Anime, Celebrities & Pop Culture',
+    shortLabel: 'Anime & Pop',
+    questionCount: SMARTER_ANIME_CELEB_QUESTIONS.length,
+    categoryCount: new Set(SMARTER_ANIME_CELEB_QUESTIONS.map((q) => q.subCategory)).size,
+    description:
+      'Iconic anime heroes, Hollywood stars, and PH showbiz icons scaling from Grade 1 favorites to deep studio and cinema cuts.',
+  },
+  world_travel: {
+    title: 'World Travel & Destinations',
+    shortLabel: 'Travel',
+    questionCount: SMARTER_TRAVEL_QUESTIONS.length,
+    categoryCount: new Set(SMARTER_TRAVEL_QUESTIONS.map((q) => q.subCategory)).size,
+    description:
+      'Capitals, landmarks, Philippine islands, currencies, cuisines, and airport IATA codes across Grades 1 to 6.',
+  },
 };
 
 export function getQuestionsForSmarter5thPack(pack: Smarter5thPack): Smarter5thQuestion[] {
   if (pack === 'agriculture') return SMARTER_AGRICULTURE_QUESTIONS;
   if (pack === 'philippines') return SMARTER_PHILIPPINES_QUESTIONS;
+  if (pack === 'ph_politics') return SMARTER_PH_POLITICS_QUESTIONS;
+  if (pack === 'opm_music') return SMARTER_OPM_QUESTIONS;
+  if (pack === 'anime_pop') return SMARTER_ANIME_CELEB_QUESTIONS;
+  if (pack === 'world_travel') return SMARTER_TRAVEL_QUESTIONS;
   return SMARTER_5TH_QUESTIONS;
 }
 

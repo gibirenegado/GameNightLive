@@ -874,11 +874,11 @@ export default function App() {
                 onMafiaCastVote={(targetPlayerId) =>
                   sendWs({ type: 'player:mafia_cast_vote', targetPlayerId })
                 }
-                onScatterUpdateAnswers={(answers) =>
-                  sendWs({ type: 'player:scatter_update_answers', answers })
+                onScatterUpdateAnswers={(index, value) =>
+                  sendWs({ type: 'player:scatter_update_answers', index, value })
                 }
-                onScatterLockIn={(answers, unlock) =>
-                  sendWs({ type: 'player:scatter_lock_in', answers, unlock })
+                onScatterLockIn={(index, value, unlock) =>
+                  sendWs({ type: 'player:scatter_lock_in', index, value, unlock })
                 }
                 onScatterChallenge={(categoryIndex, targetPlayerId) =>
                   sendWs({ type: 'player:scatter_challenge', categoryIndex, targetPlayerId })
@@ -1282,9 +1282,10 @@ export default function App() {
                       session={liveSession}
                       isHost
                       onRerollLetter={() => sendWs({ type: 'host:scatter_reroll_letter' })}
-                      onAdjustTimer={(action, deltaSec) =>
-                        sendWs({ type: 'host:scatter_adjust_timer', action, deltaSec })
+                      onAdjustTimer={(action, deltaSec, seconds) =>
+                        sendWs({ type: 'host:scatter_adjust_timer', action, deltaSec, seconds })
                       }
+                      onNextQuestion={() => sendWs({ type: 'host:scatter_next_question' })}
                       onEndAnswering={() => sendWs({ type: 'host:scatter_end_answering' })}
                       onReviewNav={(direction, index) =>
                         sendWs({ type: 'host:scatter_review_nav', direction, index })

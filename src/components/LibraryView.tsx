@@ -449,7 +449,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                 SCATTERGORIES_PACK_META[ss?.categoryPack || 'classic_mix']?.shortLabel || 'Classic';
               metaSummary = `${packLabel} · ${ss?.totalRounds || 3} Rds · ${
                 ss?.categoriesPerRound || 12
-              } Cats · ${ss?.timerDurationSec || 120}s`;
+              } Qs · ${ss?.questionTimerSec || 20}s / Q`;
             }
 
             return (

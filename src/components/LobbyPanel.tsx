@@ -1085,7 +1085,7 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                     </p>
                   </div>
                   <p className="text-[11px] text-slate-400 font-mono-num">
-                    {scatterSettings.totalRounds} Rds · {scatterSettings.categoriesPerRound} Cats · {scatterSettings.timerDurationSec}s
+                    {scatterSettings.totalRounds} Rds · {scatterSettings.categoriesPerRound} Qs · {scatterSettings.questionTimerSec ?? 20}s / Q
                   </p>
                 </div>
 
@@ -1125,21 +1125,21 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                       </div>
 
                       <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">Timer</label>
-                        <select
-                          value={scatterSettings.timerDurationSec}
-                          onChange={(e) =>
+                        <label className="block text-[11px] text-slate-400 mb-1">Sec / Question</label>
+                        <input
+                          type="number"
+                          min={5}
+                          max={120}
+                          value={scatterSettings.questionTimerSec ?? 20}
+                          onChange={(e) => {
+                            const val = Math.max(5, Math.min(120, Number(e.target.value) || 20));
                             onUpdateScatterSettings({
-                              timerDurationSec: Number(e.target.value) || 120,
-                            })
-                          }
-                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white"
-                        >
-                          <option value={60}>60s</option>
-                          <option value={90}>90s</option>
-                          <option value={120}>120s (Default)</option>
-                          <option value={180}>180s</option>
-                        </select>
+                              questionTimerSec: val,
+                              timerDurationSec: val,
+                            });
+                          }}
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-mono-num text-white"
+                        />
                       </div>
 
                       <div>
@@ -1159,25 +1159,56 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                       </div>
                     </div>
 
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] text-slate-400 mr-1">Timer presets:</span>
+                      {[10, 15, 20, 30, 45, 60].map((sec) => {
+                        const active = (scatterSettings.questionTimerSec ?? 20) === sec;
+                        return (
+                          <button
+                            key={sec}
+                            type="button"
+                            onClick={() =>
+                              onUpdateScatterSettings({
+                                questionTimerSec: sec,
+                                timerDurationSec: sec,
+                              })
+                            }
+                            className={`rounded-md border px-2 py-1 text-[11px] font-mono-num font-semibold cursor-pointer ${
+                              active
+                                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                                : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            {sec}s
+                          </button>
+                        );
+                      })}
+                    </div>
+
                     <div>
                       <label className="block text-[11px] text-slate-400 mb-1">Category Pack</label>
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        {(['classic_mix', 'pop_culture', 'all_ages_family', 'custom'] as ScattergoriesCategoryPack[]).map(
-                          (packId) => (
-                            <button
-                              key={packId}
-                              type="button"
-                              onClick={() => onUpdateScatterSettings({ categoryPack: packId })}
-                              className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                                scatterSettings.categoryPack === packId
-                                  ? 'border-amber-400 bg-amber-400/20 text-amber-200'
-                                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
-                              }`}
-                            >
-                              {SCATTERGORIES_PACK_META[packId].shortLabel}
-                            </button>
-                          )
-                        )}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                        {([
+                          'classic_mix',
+                          'pop_culture',
+                          'all_ages_family',
+                          'philippines',
+                          'philippine_agriculture',
+                          'custom',
+                        ] as ScattergoriesCategoryPack[]).map((packId) => (
+                          <button
+                            key={packId}
+                            type="button"
+                            onClick={() => onUpdateScatterSettings({ categoryPack: packId })}
+                            className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap truncate ${
+                              scatterSettings.categoryPack === packId
+                                ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                                : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                            }`}
+                          >
+                            {SCATTERGORIES_PACK_META[packId].shortLabel}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
@@ -1228,8 +1259,8 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                 ) : (
                   <p className="text-xs text-slate-300 leading-relaxed">
                     {SCATTERGORIES_PACK_META[scatterSettings.categoryPack].label} ·{' '}
-                    {scatterSettings.totalRounds} Rounds · {scatterSettings.categoriesPerRound} Categories ·{' '}
-                    {scatterSettings.timerDurationSec}s Timer ·{' '}
+                    {scatterSettings.totalRounds} Rounds · {scatterSettings.categoriesPerRound} Questions ·{' '}
+                    {scatterSettings.questionTimerSec ?? 20}s / Question ·{' '}
                     {scatterSettings.letterPool === 'full_26' ? 'Full A–Z' : 'Standard 20-Letter Die'}
                     {scatterSettings.alliterationBonus ? ' · Alliteration Bonus On' : ''}
                   </p>
