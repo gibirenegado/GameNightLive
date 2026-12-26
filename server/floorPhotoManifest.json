@@ -4798,5 +4798,965 @@
     "title": "Amber",
     "answer": "Amber Fossil",
     "categoryType": "dinosaurs"
+  },
+  "phpol_malacanang": {
+    "url": "https://thumb.wikimedia.org/wikipedia/en/thumb/2/20/Malaca%C3%B1ang_Palace_%28local_img%29.jpg/1280px-Malaca%C3%B1ang_Palace_%28local_img%29.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+    "title": "Malacañang Palace",
+    "answer": "Malacañang Palace",
+    "categoryType": "ph_politics"
+  },
+  "phpol_aguinaldo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Emilio_Aguinaldo_ca._1919_%28Restored%29.jpg/960px-Emilio_Aguinaldo_ca._1919_%28Restored%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Emilio Aguinaldo",
+    "answer": "Emilio Aguinaldo",
+    "categoryType": "ph_politics"
+  },
+  "phpol_quezon": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/Manuel_L._Quezon_%28November_1942%29.jpg/960px-Manuel_L._Quezon_%28November_1942%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Manuel L. Quezon",
+    "answer": "Manuel L. Quezon",
+    "categoryType": "ph_politics"
+  },
+  "phpol_rizal": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c9/Jose_Rizal_full.jpg/960px-Jose_Rizal_full.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Jose Rizal",
+    "answer": "Jose Rizal",
+    "categoryType": "ph_politics"
+  },
+  "phpol_bonifacio": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Andr%C3%A9s_Bonifacio_photo_%28cropped%29.jpg/960px-Andr%C3%A9s_Bonifacio_photo_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Andres Bonifacio",
+    "answer": "Andres Bonifacio",
+    "categoryType": "ph_politics"
+  },
+  "phpol_mabini": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f5/Apolinario_Mabini.jpg/960px-Apolinario_Mabini.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Apolinario Mabini",
+    "answer": "Apolinario Mabini",
+    "categoryType": "ph_politics"
+  },
+  "phpol_corazon": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Corazon_Aquino_1986.jpg/960px-Corazon_Aquino_1986.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Corazon Aquino",
+    "answer": "Corazon Aquino",
+    "categoryType": "ph_politics"
+  },
+  "phpol_magsaysay": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d1/Ramon-Magsaysay-01.jpg/960px-Ramon-Magsaysay-01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ramon Magsaysay",
+    "answer": "Ramon Magsaysay",
+    "categoryType": "ph_politics"
+  },
+  "phpol_osmena": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Sergio_Osmena_photo.jpg/960px-Sergio_Osmena_photo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Sergio Osmeña",
+    "answer": "Sergio Osmeña",
+    "categoryType": "ph_politics"
+  },
+  "phpol_garcia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Carlos_P_Garcia_photo.jpg/960px-Carlos_P_Garcia_photo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Carlos P. Garcia",
+    "answer": "Carlos P. Garcia",
+    "categoryType": "ph_politics"
+  },
+  "phpol_macapagal": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Diosdado_Macapagal_photo.jpg/960px-Diosdado_Macapagal_photo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Diosdado Macapagal",
+    "answer": "Diosdado Macapagal",
+    "categoryType": "ph_politics"
+  },
+  "phpol_marcos_sr": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Ferdinand_Marcos%27_official_portrait_during_his_second_term_%281969%29_%28cropped%29.jpg/960px-Ferdinand_Marcos%27_official_portrait_during_his_second_term_%281969%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ferdinand Marcos Sr.",
+    "answer": "Ferdinand Marcos Sr.",
+    "categoryType": "ph_politics"
+  },
+  "phpol_ramos": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Fidel_Valdez_Ramos_Official_Photo_as_President_of_the_Philippines_%281995%29.jpg/960px-Fidel_Valdez_Ramos_Official_Photo_as_President_of_the_Philippines_%281995%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Fidel V. Ramos",
+    "answer": "Fidel V. Ramos",
+    "categoryType": "ph_politics"
+  },
+  "phpol_pnoy": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/Benigno_%22Noynoy%22_S._Aquino_III_%28face_crop%29.jpg/960px-Benigno_%22Noynoy%22_S._Aquino_III_%28face_crop%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Benigno Aquino III",
+    "answer": "Benigno Aquino III",
+    "categoryType": "ph_politics"
+  },
+  "phpol_miriam": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/Senator_Miriam_Defensor_Santiago_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Miriam Defensor Santiago",
+    "answer": "Miriam Defensor Santiago",
+    "categoryType": "ph_politics"
+  },
+  "phpol_leni": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Naga_City_Mayor_Leni_Robredo.jpg/960px-Naga_City_Mayor_Leni_Robredo.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Leni Robredo",
+    "answer": "Leni Robredo",
+    "categoryType": "ph_politics"
+  },
+  "phpol_batasang": {
+    "url": "https://thumb.wikimedia.org/wikipedia/en/thumb/8/8a/Batasan_front_qc.jpg/960px-Batasan_front_qc.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Batasang Pambansa",
+    "answer": "Batasang Pambansa",
+    "categoryType": "ph_politics"
+  },
+  "phpol_supreme_court": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/87/Old_building_of_the_Philippines%27_Supreme_Court%2C_Ermita%2C_Manila.jpg/960px-Old_building_of_the_Philippines%27_Supreme_Court%2C_Ermita%2C_Manila.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "Supreme Court of the Philippines",
+    "answer": "Supreme Court of the Philippines",
+    "categoryType": "ph_politics"
+  },
+  "phpol_senate": {
+    "url": "https://thumb.wikimedia.org/wikipedia/en/thumb/e/eb/GSIS_Building_%28Pasay%3B_12-13-2020%29.jpg/960px-GSIS_Building_%28Pasay%3B_12-13-2020%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Senate of the Philippines",
+    "answer": "Senate of the Philippines",
+    "categoryType": "ph_politics"
+  },
+  "phpol_edsa_shrine": {
+    "url": "https://thumb.wikimedia.org/wikipedia/en/thumb/5/5f/Ph-mm-quezon_city-edsa-ortigas_ave.-ortigas_center-edsa_shrine_%282015%29_01.JPG/960px-Ph-mm-quezon_city-edsa-ortigas_ave.-ortigas_center-edsa_shrine_%282015%29_01.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "EDSA Shrine",
+    "answer": "EDSA Shrine",
+    "categoryType": "ph_politics"
+  },
+  "opm_eraserheads": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Eraserheads-Credit-WEU-Event-Management-Service-HERO%402000x1270.jpg/960px-Eraserheads-Credit-WEU-Event-Management-Service-HERO%402000x1270.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Eraserheads",
+    "answer": "Eraserheads",
+    "categoryType": "opm"
+  },
+  "opm_ely": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Ely_Buendia_-_Eraserheads_Combo_On_The_Run.jpg/960px-Ely_Buendia_-_Eraserheads_Combo_On_The_Run.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ely Buendia",
+    "answer": "Ely Buendia",
+    "categoryType": "opm"
+  },
+  "opm_regine": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/65/RVA_in_2010_%28cropped%29.jpg/960px-RVA_in_2010_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Regine Velasquez",
+    "answer": "Regine Velasquez",
+    "categoryType": "opm"
+  },
+  "opm_sarah_g": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Sarah_G_Dubai_2011.jpg/960px-Sarah_G_Dubai_2011.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Sarah Geronimo",
+    "answer": "Sarah Geronimo",
+    "categoryType": "opm"
+  },
+  "opm_lea": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/LeaSalonga-byPhilipRomano_%28cropped%29.jpg/960px-LeaSalonga-byPhilipRomano_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Lea Salonga",
+    "answer": "Lea Salonga",
+    "categoryType": "opm"
+  },
+  "opm_gary_v": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Gary_Valenciano_in_2026_%28cropped%29.jpg/960px-Gary_Valenciano_in_2026_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Gary Valenciano",
+    "answer": "Gary Valenciano",
+    "categoryType": "opm"
+  },
+  "opm_martin": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2c/Martin_Nievera_by_Arthur_Comia.jpg/960px-Martin_Nievera_by_Arthur_Comia.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Martin Nievera",
+    "answer": "Martin Nievera",
+    "categoryType": "opm"
+  },
+  "opm_jmc": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/Jose_Mari_Chan_%282008%29.jpg/960px-Jose_Mari_Chan_%282008%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Jose Mari Chan",
+    "answer": "Jose Mari Chan",
+    "categoryType": "opm"
+  },
+  "opm_sb19": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/2026_SB19_holiday_party_at_the_U.S._Embassy_Manila%2C_Philippines_on_December_4_%28cropped_2%29.jpg/960px-2026_SB19_holiday_party_at_the_U.S._Embassy_Manila%2C_Philippines_on_December_4_%28cropped_2%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "SB19",
+    "answer": "SB19",
+    "categoryType": "opm"
+  },
+  "opm_bini": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/BINI_at_the_Senate_2026.jpg/960px-BINI_at_the_Senate_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "BINI",
+    "answer": "BINI",
+    "categoryType": "opm"
+  },
+  "opm_benben": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Ben%26Ben_in_2018_2.png/960px-Ben%26Ben_in_2018_2.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ben&Ben",
+    "answer": "Ben&Ben",
+    "categoryType": "opm"
+  },
+  "opm_parokya": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Fusion_Parokya_ni_Edgar.jpg/960px-Fusion_Parokya_ni_Edgar.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Parokya ni Edgar",
+    "answer": "Parokya ni Edgar",
+    "categoryType": "opm"
+  },
+  "opm_gloc9": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/GLOC-9.png/960px-GLOC-9.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Gloc-9",
+    "answer": "Gloc-9",
+    "categoryType": "opm"
+  },
+  "opm_francism": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Francis_Magalona.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Francis Magalona",
+    "answer": "Francis Magalona",
+    "categoryType": "opm"
+  },
+  "opm_ryan_c": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9e/Ryan_Cayabyab_2021_-_90th_Metropolitan_Theater_Anniversary_%28cropped%29.jpg/960px-Ryan_Cayabyab_2021_-_90th_Metropolitan_Theater_Anniversary_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ryan Cayabyab",
+    "answer": "Ryan Cayabyab",
+    "categoryType": "opm"
+  },
+  "opm_bamboo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/33/Bamboo_Manalac.jpg/960px-Bamboo_Manalac.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Bamboo Mañalac",
+    "answer": "Bamboo Mañalac",
+    "categoryType": "opm"
+  },
+  "opm_sharon": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/7/79/Sharon_Cuneta_performing_%22Love_Again%22_in_2019.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Sharon Cuneta",
+    "answer": "Sharon Cuneta",
+    "categoryType": "opm"
+  },
+  "opm_ogie": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Ogie_Alcasid_-_2012.jpg/960px-Ogie_Alcasid_-_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ogie Alcasid",
+    "answer": "Ogie Alcasid",
+    "categoryType": "opm"
+  },
+  "opm_moira": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Moira_performing_in_2019.jpg/960px-Moira_performing_in_2019.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Moira Dela Torre",
+    "answer": "Moira Dela Torre",
+    "categoryType": "opm"
+  },
+  "opm_freddie": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Freddie-_aguilar.jpg/960px-Freddie-_aguilar.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Freddie Aguilar",
+    "answer": "Freddie Aguilar",
+    "categoryType": "opm"
+  },
+  "celeb_pacquiao": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Former_senator_Manny_Pacquiao_speaks_in_event_%2810-01-2025%29_%28cropped%29.jpg/960px-Former_senator_Manny_Pacquiao_speaks_in_event_%2810-01-2025%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Manny Pacquiao",
+    "answer": "Manny Pacquiao",
+    "categoryType": "celebrities"
+  },
+  "celeb_catriona": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Catriona_Gray_-_NCCA_Ternong_Terno_%28cropped%29.jpg/960px-Catriona_Gray_-_NCCA_Ternong_Terno_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Catriona Gray",
+    "answer": "Catriona Gray",
+    "categoryType": "celebrities"
+  },
+  "celeb_pia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1f/Pia_Wurtzbach_-_2019_%28cropped%29.jpg/960px-Pia_Wurtzbach_-_2019_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Pia Wurtzbach",
+    "answer": "Pia Wurtzbach",
+    "categoryType": "celebrities"
+  },
+  "celeb_hidilyn": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Hidilyn_Diaz_with_her_gold_medal_2021_%281-44_screenshot%29.jpg/960px-Hidilyn_Diaz_with_her_gold_medal_2021_%281-44_screenshot%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Hidilyn Diaz",
+    "answer": "Hidilyn Diaz",
+    "categoryType": "celebrities"
+  },
+  "celeb_yulo": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/28/Carlos_Yulo-20240813-FilOlympians-ph8-1_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Carlos Yulo",
+    "answer": "Carlos Yulo",
+    "categoryType": "celebrities"
+  },
+  "celeb_vice": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/Vice_Ganda_in_Tarlac_%28cropped%29.jpg/960px-Vice_Ganda_in_Tarlac_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Vice Ganda",
+    "answer": "Vice Ganda",
+    "categoryType": "celebrities"
+  },
+  "celeb_nora": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Nora_Aunor_at_the_69th_Venice_International_Film_Festival%2C_September_2012.jpg/960px-Nora_Aunor_at_the_69th_Venice_International_Film_Festival%2C_September_2012.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Nora Aunor",
+    "answer": "Nora Aunor",
+    "categoryType": "celebrities"
+  },
+  "celeb_vilma": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/69/Governor_Vilma_Santos%2C_Official_portrait_2025.jpg/960px-Governor_Vilma_Santos%2C_Official_portrait_2025.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Vilma Santos",
+    "answer": "Vilma Santos",
+    "categoryType": "celebrities"
+  },
+  "celeb_taylor": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b1/Taylor_Swift_at_the_2023_MTV_Video_Music_Awards_%283%29.png/960px-Taylor_Swift_at_the_2023_MTV_Video_Music_Awards_%283%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Taylor Swift",
+    "answer": "Taylor Swift",
+    "categoryType": "celebrities"
+  },
+  "celeb_beyonce": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b7/Beyonc%C3%A9_-_Tottenham_Hotspur_Stadium_-_1st_June_2023_%2810_of_118%29_%2852946364598%29_%28best_crop%29.jpg/960px-Beyonc%C3%A9_-_Tottenham_Hotspur_Stadium_-_1st_June_2023_%2810_of_118%29_%2852946364598%29_%28best_crop%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Beyoncé",
+    "answer": "Beyoncé",
+    "categoryType": "celebrities"
+  },
+  "celeb_bruno": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/BrunoMars24KMagicWorldTourLive_%28cropped%29.jpg/960px-BrunoMars24KMagicWorldTourLive_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Bruno Mars",
+    "answer": "Bruno Mars",
+    "categoryType": "celebrities"
+  },
+  "celeb_olivia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Glasto2025-546_%28cropped%29_2.jpg/960px-Glasto2025-546_%28cropped%29_2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Olivia Rodrigo",
+    "answer": "Olivia Rodrigo",
+    "categoryType": "celebrities"
+  },
+  "celeb_rdj": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg/960px-RobertDowneyJr-byPhilipRomano7_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Robert Downey Jr.",
+    "answer": "Robert Downey Jr.",
+    "categoryType": "celebrities"
+  },
+  "celeb_leo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/LeoPTABFI191125-28_%28cropped%29.jpg/960px-LeoPTABFI191125-28_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Leonardo DiCaprio",
+    "answer": "Leonardo DiCaprio",
+    "categoryType": "celebrities"
+  },
+  "celeb_tom_h": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/TomHolland-byPhilipRomano.jpg/960px-TomHolland-byPhilipRomano.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Tom Holland",
+    "answer": "Tom Holland",
+    "categoryType": "celebrities"
+  },
+  "celeb_zendaya": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/Zendaya-byPhilipRomano.jpg/960px-Zendaya-byPhilipRomano.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Zendaya",
+    "answer": "Zendaya",
+    "categoryType": "celebrities"
+  },
+  "celeb_scarlett": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ad/Scarlett_Johansson-8588.jpg/960px-Scarlett_Johansson-8588.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Scarlett Johansson",
+    "answer": "Scarlett Johansson",
+    "categoryType": "celebrities"
+  },
+  "celeb_therock": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/Dwayne_Johnson-1764_%284x5_cropped_with_moderate_headroom%29.jpg/960px-Dwayne_Johnson-1764_%284x5_cropped_with_moderate_headroom%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Dwayne Johnson",
+    "answer": "Dwayne Johnson",
+    "categoryType": "celebrities"
+  },
+  "celeb_keanu": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Keanu_Reeves_at_TIFF_2025_02_%28Cropped%29.jpg/960px-Keanu_Reeves_at_TIFF_2025_02_%28Cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Keanu Reeves",
+    "answer": "Keanu Reeves",
+    "categoryType": "celebrities"
+  },
+  "celeb_nolan": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/ChristopherNolan-byPhilipRomano_%28cropped%29.jpg/960px-ChristopherNolan-byPhilipRomano_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Christopher Nolan",
+    "answer": "Christopher Nolan",
+    "categoryType": "celebrities"
+  },
+  "travel_boracay": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Boracay_White_Beach.png/960px-Boracay_White_Beach.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Boracay",
+    "answer": "Boracay",
+    "categoryType": "travel"
+  },
+  "travel_elnido": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/El_Nido_Bay_December_2018.jpg/960px-El_Nido_Bay_December_2018.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "El Nido, Palawan",
+    "answer": "El Nido, Palawan",
+    "categoryType": "travel"
+  },
+  "travel_siargao": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Siargao_Island%2C_PH%2C_Sentinel-2.jpg/960px-Siargao_Island%2C_PH%2C_Sentinel-2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Siargao",
+    "answer": "Siargao",
+    "categoryType": "travel"
+  },
+  "travel_batanes": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/97/Sabtang_Batanes.jpg/960px-Sabtang_Batanes.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Batanes",
+    "answer": "Batanes",
+    "categoryType": "travel"
+  },
+  "travel_vigan": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e3/Allan_Jay_Quesada_-_Vigan_Cathedral_001.jpg/960px-Allan_Jay_Quesada_-_Vigan_Cathedral_001.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Vigan",
+    "answer": "Vigan",
+    "categoryType": "travel"
+  },
+  "travel_pulag": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Panoramic_Shot_of_Mt._Pulag_Summit_and_Grassland.jpg/960px-Panoramic_Shot_of_Mt._Pulag_Summit_and_Grassland.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Mount Pulag",
+    "answer": "Mount Pulag",
+    "categoryType": "travel"
+  },
+  "travel_camiguin": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/Timpoong_and_Hibok-Hibok_Natural_Monument_in_Camiguin_-_Allan_Jay_Quesada.jpg/960px-Timpoong_and_Hibok-Hibok_Natural_Monument_in_Camiguin_-_Allan_Jay_Quesada.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Camiguin",
+    "answer": "Camiguin",
+    "categoryType": "travel"
+  },
+  "travel_tubbataha": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e1/Tubbataha_Shark.jpg/960px-Tubbataha_Shark.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Tubbataha Reefs",
+    "answer": "Tubbataha Reefs",
+    "categoryType": "travel"
+  },
+  "travel_petra": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e8/Al_Deir_Petra.JPG/960px-Al_Deir_Petra.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Petra",
+    "answer": "Petra",
+    "categoryType": "travel"
+  },
+  "travel_machu": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Machu_Picchu%2C_2023_%28012%29.jpg/960px-Machu_Picchu%2C_2023_%28012%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Machu Picchu",
+    "answer": "Machu Picchu",
+    "categoryType": "travel"
+  },
+  "travel_angkor": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/Angkor_Wat.jpg/960px-Angkor_Wat.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Angkor Wat",
+    "answer": "Angkor Wat",
+    "categoryType": "travel"
+  },
+  "travel_sagrada": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/23/Fachada_de_la_Sagrada_Familia_-_2026_-_a.jpg/960px-Fachada_de_la_Sagrada_Familia_-_2026_-_a.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Sagrada Família",
+    "answer": "Sagrada Família",
+    "categoryType": "travel"
+  },
+  "travel_santorini": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bf/2011_Dimos_Thiras.png/960px-2011_Dimos_Thiras.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Santorini",
+    "answer": "Santorini",
+    "categoryType": "travel"
+  },
+  "travel_fuji": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg/960px-View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Mount Fuji",
+    "answer": "Mount Fuji",
+    "categoryType": "travel"
+  },
+  "travel_hallstatt": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b0/Hallstatt_-_Zentrum_.JPG/960px-Hallstatt_-_Zentrum_.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Hallstatt",
+    "answer": "Hallstatt",
+    "categoryType": "travel"
+  },
+  "travel_cappadocia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Cappadocia_balloon_trip%2C_Ortahisar_Castle_%2811893715185%29.jpg/960px-Cappadocia_balloon_trip%2C_Ortahisar_Castle_%2811893715185%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Cappadocia",
+    "answer": "Cappadocia",
+    "categoryType": "travel"
+  },
+  "travel_aurora": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d3/Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg/960px-Aurora_borealis_over_Eielson_Air_Force_Base%2C_Alaska.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Northern Lights",
+    "answer": "Northern Lights",
+    "categoryType": "travel"
+  },
+  "travel_halong": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Ha_Long_Bay_in_2019.jpg/960px-Ha_Long_Bay_in_2019.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ha Long Bay",
+    "answer": "Ha Long Bay",
+    "categoryType": "travel"
+  },
+  "travel_venice": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/51/View_of_the_Grand_Canal_from_Rialto_to_Ca%27Foscari.jpg/960px-View_of_the_Grand_Canal_from_Rialto_to_Ca%27Foscari.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Venice",
+    "answer": "Venice",
+    "categoryType": "travel"
+  },
+  "travel_niagara": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/3Falls_Niagara.jpg/960px-3Falls_Niagara.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Niagara Falls",
+    "answer": "Niagara Falls",
+    "categoryType": "travel"
+  },
+  "anime_miyazaki": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/HayaoMiyazakiCCJuly09.jpg/960px-HayaoMiyazakiCCJuly09.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Hayao Miyazaki",
+    "answer": "Hayao Miyazaki",
+    "categoryType": "anime"
+  },
+  "anime_shinkai": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Makoto_Shinkai%2C_2023.jpg/960px-Makoto_Shinkai%2C_2023.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Makoto Shinkai",
+    "answer": "Makoto Shinkai",
+    "categoryType": "anime"
+  },
+  "anime_tezuka": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1d/Osamu_Tezuka_1951_Scan10008-2.JPG/960px-Osamu_Tezuka_1951_Scan10008-2.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Osamu Tezuka",
+    "answer": "Osamu Tezuka",
+    "categoryType": "anime"
+  },
+  "anime_ghibli_museum": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/45/Ghibli_Museum_2024.JPG/960px-Ghibli_Museum_2024.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ghibli Museum",
+    "answer": "Ghibli Museum",
+    "categoryType": "anime"
+  },
+  "anime_gundam": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cd/Diver_City_Tokyo_-01.jpg/960px-Diver_City_Tokyo_-01.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "Gundam",
+    "answer": "Gundam",
+    "categoryType": "anime"
+  },
+  "anime_akihabara": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Sotokanda%2C_Akihabara_Electric_Town_at_night_20231114.png/960px-Sotokanda%2C_Akihabara_Electric_Town_at_night_20231114.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Akihabara",
+    "answer": "Akihabara",
+    "categoryType": "anime"
+  },
+  "anime_pikachu": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/a/a6/Pok%C3%A9mon_Pikachu_art.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Pikachu",
+    "answer": "Pikachu",
+    "categoryType": "anime"
+  },
+  "anime_tokyo_tower": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Tokyo_Tower_2023.jpg/960px-Tokyo_Tower_2023.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Tokyo Tower",
+    "answer": "Tokyo Tower",
+    "categoryType": "anime"
+  },
+  "anime_luffy": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/c/cb/Monkey_D_Luffy.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Monkey D. Luffy",
+    "answer": "Monkey D. Luffy",
+    "categoryType": "anime"
+  },
+  "anime_naruto": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/9/9a/NarutoUzumaki.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Naruto Uzumaki",
+    "answer": "Naruto Uzumaki",
+    "categoryType": "anime"
+  },
+  "anime_goku": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/4/4c/GokumangaToriyama.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Son Goku",
+    "answer": "Son Goku",
+    "categoryType": "anime"
+  },
+  "anime_sailor_moon": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_3.JPG/960px-Sailor_Moon_cosplayer_at_FanimeCon_2010-05-30_3.JPG?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+    "title": "Sailor Moon",
+    "answer": "Sailor Moon",
+    "categoryType": "anime"
+  },
+  "anime_doraemon": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/b/bd/Doraemon_character.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Doraemon",
+    "answer": "Doraemon",
+    "categoryType": "anime"
+  },
+  "anime_hello_kitty": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/0/05/Hello_kitty_character_portrait.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Hello Kitty",
+    "answer": "Hello Kitty",
+    "categoryType": "anime"
+  },
+  "anime_astro_boy": {
+    "url": "https://upload.wikimedia.org/wikipedia/en/a/a6/Astro_Boy-08.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Astro Boy",
+    "answer": "Astro Boy",
+    "categoryType": "anime"
+  },
+  "anime_godzilla": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/99/Godzilla_%281954%29_%28cropped%29.jpg/960px-Godzilla_%281954%29_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Godzilla",
+    "answer": "Godzilla",
+    "categoryType": "anime"
+  },
+  "anime_torii": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8f/ItsukushimaTorii7379.jpg/960px-ItsukushimaTorii7379.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Torii Gate",
+    "answer": "Torii Gate",
+    "categoryType": "anime"
+  },
+  "anime_ramen": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg/960px-Shoyu_Ramen%EF%BC%88Tokyo_Ramen%EF%BC%89_-_01.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Ramen",
+    "answer": "Ramen",
+    "categoryType": "anime"
+  },
+  "anime_onigiri": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/%E5%B0%8F%E6%96%99%E7%90%86%E3%83%90%E3%83%AB%E3%81%95%E3%81%8F%E3%82%89_%E7%89%B9%E8%A3%BD%E3%81%8A%E3%81%AB%E3%81%8E%E3%82%8A.jpg/960px-%E5%B0%8F%E6%96%99%E7%90%86%E3%83%90%E3%83%AB%E3%81%95%E3%81%8F%E3%82%89_%E7%89%B9%E8%A3%BD%E3%81%8A%E3%81%AB%E3%81%8E%E3%82%8A.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Onigiri",
+    "answer": "Onigiri",
+    "categoryType": "anime"
+  },
+  "anime_shibuya": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/88/Shibuya_Crossing%2C_Aerial.jpg/960px-Shibuya_Crossing%2C_Aerial.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Shibuya Crossing",
+    "answer": "Shibuya Crossing",
+    "categoryType": "anime"
+  },
+  "kpop_bts": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/73/BTS_during_a_White_House_press_conference_May_31%2C_2022_%28cropped%29.jpg/960px-BTS_during_a_White_House_press_conference_May_31%2C_2022_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "BTS",
+    "answer": "BTS",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_blackpink": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/18/20240809_Blackpink_Pink_Carpet_09.png/960px-20240809_Blackpink_Pink_Carpet_09.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "BLACKPINK",
+    "answer": "BLACKPINK",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_twice": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/Twice_260618.jpg/960px-Twice_260618.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "TWICE",
+    "answer": "TWICE",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_newjeans": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/NewJeans_2023_MelonMusicAwards_composite.jpg/960px-NewJeans_2023_MelonMusicAwards_composite.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "NewJeans",
+    "answer": "NewJeans",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_seventeen": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8b/Seventeen_Carat_Land_24.jpg/960px-Seventeen_Carat_Land_24.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "SEVENTEEN",
+    "answer": "SEVENTEEN",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_straykids": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/50/Stray_Kids_at_the_40th_Golden_Disc_Awards%2C_January_10%2C_2026_%281%29.png/960px-Stray_Kids_at_the_40th_Golden_Disc_Awards%2C_January_10%2C_2026_%281%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Stray Kids",
+    "answer": "Stray Kids",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_exo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/91/Exo_monster_160618_suwon.png/960px-Exo_monster_160618_suwon.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "EXO",
+    "answer": "EXO",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_iu": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1a/IU_at_the_Est%C3%A9e_Lauder_launch_event%2C_26_February_2026_%2810%29.png/960px-IU_at_the_Est%C3%A9e_Lauder_launch_event%2C_26_February_2026_%2810%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "IU",
+    "answer": "IU",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_jungkook": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f6/Jung_Kook_of_BTS%2C_February_12%2C_2026_%281%29.png/960px-Jung_Kook_of_BTS%2C_February_12%2C_2026_%281%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Jungkook",
+    "answer": "Jungkook",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_lisa": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/20240314_Lisa_Manoban_07.jpg/960px-20240314_Lisa_Manoban_07.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Lisa (BLACKPINK)",
+    "answer": "Lisa (BLACKPINK)",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_jennie": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7a/20260526_Jennie_Kim_04.jpg/960px-20260526_Jennie_Kim_04.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Jennie (BLACKPINK)",
+    "answer": "Jennie (BLACKPINK)",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_song_jk": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c6/Song_Joong-ki_1.jpg/960px-Song_Joong-ki_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "Song Joong-ki",
+    "answer": "Song Joong-ki",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_song_hk": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7b/Song_Hye-kyo_in_2026.jpg/960px-Song_Hye-kyo_in_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Song Hye-kyo",
+    "answer": "Song Hye-kyo",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_gong_yoo": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Gong_Yoo_in_2026.jpg/960px-Gong_Yoo_in_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Gong Yoo",
+    "answer": "Gong Yoo",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_hyun_bin": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Hyun_Bin_at_the_2024_Toronto_International_Film_Festival_2_%28cropped%29.jpg/960px-Hyun_Bin_at_the_2024_Toronto_International_Film_Festival_2_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Hyun Bin",
+    "answer": "Hyun Bin",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_son_yj": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Son_Ye-jin_in_May_2026.png/960px-Son_Ye-jin_in_May_2026.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Son Ye-jin",
+    "answer": "Son Ye-jin",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_lee_mh": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5a/TIFF-2026-THE-ASSASSINS-LEE-MIN-HO-02.png/960px-TIFF-2026-THE-ASSASSINS-LEE-MIN-HO-02.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Lee Min-ho",
+    "answer": "Lee Min-ho",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_park_sj": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Park_Seo-joon_in_March_2026.png/960px-Park_Seo-joon_in_March_2026.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Park Seo-joon",
+    "answer": "Park Seo-joon",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_kim_sh": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/61/Kim_Soo-hyun_in_August_2024_-_2.png/960px-Kim_Soo-hyun_in_August_2024_-_2.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Kim Soo-hyun",
+    "answer": "Kim Soo-hyun",
+    "categoryType": "kpop_kdrama"
+  },
+  "kpop_kim_jw": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/01/28102026_Kim_Ji-won_Bvlgari_B.zero1_3.png/960px-28102026_Kim_Ji-won_Bvlgari_B.zero1_3.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Kim Ji-won",
+    "answer": "Kim Ji-won",
+    "categoryType": "kpop_kdrama"
+  },
+  "gaming_switch": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fc/Nintendo_switch_OLED_model_-_1.jpg/960px-Nintendo_switch_OLED_model_-_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "Nintendo Switch",
+    "answer": "Nintendo Switch",
+    "categoryType": "gaming"
+  },
+  "gaming_ps5": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/77/Black_and_white_Playstation_5_base_edition_with_controller.png/960px-Black_and_white_Playstation_5_base_edition_with_controller.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "PlayStation 5",
+    "answer": "PlayStation 5",
+    "categoryType": "gaming"
+  },
+  "gaming_xbox_sx": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/09/Xbox_Series_X_mit_Controller_%28transparent_background%29.png/500px-Xbox_Series_X_mit_Controller_%28transparent_background%29.png?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+    "title": "Xbox Series X",
+    "answer": "Xbox Series X",
+    "categoryType": "gaming"
+  },
+  "gaming_gameboy": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7c/Game-Boy-FL.png/960px-Game-Boy-FL.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Game Boy",
+    "answer": "Game Boy",
+    "categoryType": "gaming"
+  },
+  "gaming_nes": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/NES-Console-Set.png/960px-NES-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "NES",
+    "answer": "NES",
+    "categoryType": "gaming"
+  },
+  "gaming_snes": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/36/SNES-Mod1-Console-Set.png/960px-SNES-Mod1-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Super Nintendo",
+    "answer": "Super Nintendo",
+    "categoryType": "gaming"
+  },
+  "gaming_ps2": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dc/Sony_PlayStation_2.png/960px-Sony_PlayStation_2.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "PlayStation 2",
+    "answer": "PlayStation 2",
+    "categoryType": "gaming"
+  },
+  "gaming_ps1": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/PSX-Console-wController.jpg/960px-PSX-Console-wController.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "PlayStation 1",
+    "answer": "PlayStation 1",
+    "categoryType": "gaming"
+  },
+  "gaming_n64": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/Nintendo-64-wController-L.jpg/960px-Nintendo-64-wController-L.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Nintendo 64",
+    "answer": "Nintendo 64",
+    "categoryType": "gaming"
+  },
+  "gaming_nds": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a3/Nintendo-DS-Fat-Blue.png/960px-Nintendo-DS-Fat-Blue.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Nintendo DS",
+    "answer": "Nintendo DS",
+    "categoryType": "gaming"
+  },
+  "gaming_psp": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9a/PSP-1000.png/960px-PSP-1000.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "PSP",
+    "answer": "PSP",
+    "categoryType": "gaming"
+  },
+  "gaming_steamdeck": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5d/Steam_Deck_%28front%29.png/960px-Steam_Deck_%28front%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Steam Deck",
+    "answer": "Steam Deck",
+    "categoryType": "gaming"
+  },
+  "gaming_genesis": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a1/Sega-Mega-Drive-JP-Mk1-Console-Set.jpg/960px-Sega-Mega-Drive-JP-Mk1-Console-Set.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Sega Genesis",
+    "answer": "Sega Genesis",
+    "categoryType": "gaming"
+  },
+  "gaming_wii": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Wii-Console.png/960px-Wii-Console.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Nintendo Wii",
+    "answer": "Nintendo Wii",
+    "categoryType": "gaming"
+  },
+  "gaming_dreamcast": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/Dreamcast-Console-Set.png/960px-Dreamcast-Console-Set.png?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail",
+    "title": "Sega Dreamcast",
+    "answer": "Sega Dreamcast",
+    "categoryType": "gaming"
+  },
+  "gaming_gamecube": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2b/GameCube-Console-Set.png/960px-GameCube-Console-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "GameCube",
+    "answer": "GameCube",
+    "categoryType": "gaming"
+  },
+  "gaming_arcade": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/Fliperama.jpg/960px-Fliperama.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Arcade Cabinet",
+    "answer": "Arcade Cabinet",
+    "categoryType": "gaming"
+  },
+  "gaming_vr": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/08/Collision_2024_-_VR5_3671_%2853804364983%29.jpg/960px-Collision_2024_-_VR5_3671_%2853804364983%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "VR Headset",
+    "answer": "VR Headset",
+    "categoryType": "gaming"
+  },
+  "gaming_faker": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5c/T1_Faker_Lee_Sang-Hyeok_in_a_2026_Interview.png/960px-T1_Faker_Lee_Sang-Hyeok_in_a_2026_Interview.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Faker",
+    "answer": "Faker",
+    "categoryType": "gaming"
+  },
+  "gaming_atari": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/02/Atari-2600-Wood-4Sw-Set.png/960px-Atari-2600-Wood-4Sw-Set.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Atari 2600",
+    "answer": "Atari 2600",
+    "categoryType": "gaming"
+  },
+  "phagri_carabao": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Guiguinto_Municipality_in_Bulacan_08.jpg/960px-Guiguinto_Municipality_in_Bulacan_08.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Carabao",
+    "answer": "Carabao",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_palay": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f8/Pana_Banaue_Rice_Terraces_%28Cropped%29.jpg/960px-Pana_Banaue_Rice_Terraces_%28Cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Rice Paddy",
+    "answer": "Rice Paddy",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_coconut": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/32/Cocos_nucifera_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-187.jpg/960px-Cocos_nucifera_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-187.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Coconut",
+    "answer": "Coconut",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_mango": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/Mangos_-_single_and_halved.jpg/960px-Mangos_-_single_and_halved.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Mango",
+    "answer": "Mango",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_durian": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bc/Durian_in_black.jpg/960px-Durian_in_black.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Durian",
+    "answer": "Durian",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_pineapple": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/74/%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg/960px-%E0%B4%95%E0%B5%88%E0%B4%A4%E0%B4%9A%E0%B5%8D%E0%B4%9A%E0%B4%95%E0%B5%8D%E0%B4%95.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Pineapple",
+    "answer": "Pineapple",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_abaca": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7d/Musa_textilis_7zz.jpg/960px-Musa_textilis_7zz.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Abaca",
+    "answer": "Abaca",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_sugarcane": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/29/Cut_sugarcane.jpg/960px-Cut_sugarcane.jpg?utm_source=en.wikipedia.org&utm_campaign=parser&utm_content=thumbnail",
+    "title": "Sugarcane",
+    "answer": "Sugarcane",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_banana": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Bananavarieties.jpg/960px-Bananavarieties.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Banana",
+    "answer": "Banana",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_coffee": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Roasted_coffee_beans.jpg/960px-Roasted_coffee_beans.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Coffee Beans",
+    "answer": "Coffee Beans",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_cacao": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e0/Cocoa_Pods.JPG/960px-Cocoa_Pods.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Cacao Pod",
+    "answer": "Cacao Pod",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_corn": {
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Zea_mays_-_K%C3%B6hler%E2%80%93s_Medizinal-Pflanzen-283.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+    "title": "Corn",
+    "answer": "Corn",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_calamansi": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b6/Citrus_%C3%97_microcarpa_kz1.jpg/960px-Citrus_%C3%97_microcarpa_kz1.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Calamansi",
+    "answer": "Calamansi",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_bangus": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/Chanos_chanos.jpg/960px-Chanos_chanos.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Bangus (Milkfish)",
+    "answer": "Bangus (Milkfish)",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_tilapia": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b3/Oreochromis-niloticus-Nairobi.JPG/960px-Oreochromis-niloticus-Nairobi.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Tilapia",
+    "answer": "Tilapia",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_rambutan": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/83/Rambutan_white_background_alt.jpg/960px-Rambutan_white_background_alt.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Rambutan",
+    "answer": "Rambutan",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_lanzones": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/Dysoxylum_parasiticum_Mount_Hypipamee_Crater_Atherton_Tableland_Queensland_1987_IGA_29_3_2018_6_10_32_139b.tif/lossy-page1-330px-Dysoxylum_parasiticum_Mount_Hypipamee_Crater_Atherton_Tableland_Queensland_1987_IGA_29_3_2018_6_10_32_139b.tif.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Lanzones",
+    "answer": "Lanzones",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_jackfruit": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/The_jackfruit_is_holding_on_to_the_tree.jpg/960px-The_jackfruit_is_holding_on_to_the_tree.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Jackfruit (Langka)",
+    "answer": "Jackfruit (Langka)",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_eggplant": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/76/Solanum_melongena_24_08_2012_%281%29.JPG/960px-Solanum_melongena_24_08_2012_%281%29.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Eggplant (Talong)",
+    "answer": "Eggplant (Talong)",
+    "categoryType": "ph_agriculture"
+  },
+  "phagri_sweet_potato": {
+    "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/58/Ipomoea_batatas_006.JPG/960px-Ipomoea_batatas_006.JPG?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail",
+    "title": "Sweet Potato (Kamote)",
+    "answer": "Sweet Potato (Kamote)",
+    "categoryType": "ph_agriculture"
   }
 }

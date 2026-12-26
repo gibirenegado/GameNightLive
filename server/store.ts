@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import type { GameTemplate, MatchHistoryRecord } from '../src/types.ts';
-import { FLOOR_PRESET_CATEGORIES } from '../src/data/floorPresets.ts';
+import { FLOOR_POP_PINOY_PRESET_CATEGORIES, FLOOR_PRESET_CATEGORIES } from '../src/data/floorPresets.ts';
 import {
   DEFAULT_DOND_ROUND_QUOTAS,
   STANDARD_DOND_CASE_VALUES,
@@ -539,7 +539,7 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
     id: 'builtin_floor_ultimate',
     title: 'The Floor: 26-Category Mega Showdown',
     description:
-      'Head-to-head rapid-fire duel across 26 categories (908 pictures + 160 clues)—featuring real photography, 56 World Flags, 52 Brand Emblems, plus Philippine Politics, OPM & P-Pop, Celebrities, World Travel & IATA, Anime, K-Pop & K-Drama, Video Games & Esports, and Philippine Agriculture.',
+      'Head-to-head rapid-fire picture duel across 26 categories (1,068 total pictures)—featuring 960 real photographs, 56 World Flags, and 52 Brand Emblems including Philippine Politics, OPM & P-Pop, Celebrities, World Travel, Anime, K-Pop & K-Drama, Video Games & Consoles, and Philippine Agriculture.',
     mode: 'the_floor',
     createdAt: '2026-01-18T08:00:00.000Z',
     updatedAt: '2026-01-18T08:00:00.000Z',
@@ -944,6 +944,19 @@ function ensureDbFile(): DatabaseSchema {
             theFloor: {
               ...mergedGames[idx].theFloor!,
               categories: [...FLOOR_PRESET_CATEGORIES, ...customCats],
+            },
+          };
+        }
+      } else if (b.id === 'builtin_floor_pop_pinoy') {
+        const idx = mergedGames.findIndex((g) => g.id === b.id);
+        if (idx !== -1 && mergedGames[idx].theFloor) {
+          mergedGames[idx] = {
+            ...mergedGames[idx],
+            title: b.title,
+            description: b.description,
+            theFloor: {
+              ...mergedGames[idx].theFloor!,
+              categories: [...FLOOR_POP_PINOY_PRESET_CATEGORIES],
             },
           };
         }

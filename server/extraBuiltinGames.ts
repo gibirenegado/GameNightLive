@@ -597,7 +597,7 @@ export const EXTRA_BUILTIN_GAMES: StoredGameTemplate[] = [
     id: 'builtin_floor_pop_pinoy',
     title: 'The Floor: Pinoy, Anime & Pop Culture',
     description:
-      'Rapid-fire 8-category duel edition (160 clues) spanning Philippine Politics, OPM & P-Pop, Celebrities, World Travel & IATA, Anime, K-Pop & K-Drama, Video Games & Esports, and Philippine Agriculture.',
+      'Rapid-fire 8-category picture duel edition (160 real pictures) spanning Philippine Politics, OPM & P-Pop, Celebrities, World Travel, Anime & Manga, K-Pop & K-Drama, Video Games & Consoles, and Philippine Agriculture.',
     mode: 'the_floor',
     createdAt: '2026-01-26T08:45:00.000Z',
     updatedAt: '2026-01-26T08:45:00.000Z',
