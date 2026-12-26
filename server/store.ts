@@ -7,6 +7,7 @@ import {
   STANDARD_DOND_CASE_VALUES,
 } from '../src/utils/dond.ts';
 import { DEFAULT_MAFIA_SETTINGS } from '../src/utils/mafia.ts';
+import { DEFAULT_SCATTERGORIES_SETTINGS } from '../src/data/scattergoriesCategories.ts';
 
 export interface StoredGameTemplate extends GameTemplate {
   lockPin?: string;
@@ -782,6 +783,57 @@ const BUILTIN_GAMES: StoredGameTemplate[] = [
       settings: {
         ...DEFAULT_MAFIA_SETTINGS,
         theme: 'werewolf',
+      },
+    },
+  },
+  {
+    id: 'builtin_scattergories_classic',
+    title: 'Scattergories: Classic Mix',
+    description:
+      'Roll the 20-sided letter die and race the clock across 12 timeless categories! Auto-cancels duplicates, triggers live 10s challenge votes, and awards Alliteration Bonuses.',
+    mode: 'scattergories',
+    createdAt: '2026-01-25T08:00:00.000Z',
+    updatedAt: '2026-01-25T08:00:00.000Z',
+    isBuiltIn: true,
+    scattergories: {
+      settings: {
+        ...DEFAULT_SCATTERGORIES_SETTINGS,
+        categoryPack: 'classic_mix',
+      },
+    },
+  },
+  {
+    id: 'builtin_scattergories_pop',
+    title: 'Scattergories: Pop Culture & Fun',
+    description:
+      'Fast-paced party edition featuring movies, songs, internet slang, red flags, street foods, and binge-worthy shows for 2 to 20+ players.',
+    mode: 'scattergories',
+    createdAt: '2026-01-25T08:05:00.000Z',
+    updatedAt: '2026-01-25T08:05:00.000Z',
+    isBuiltIn: true,
+    scattergories: {
+      settings: {
+        ...DEFAULT_SCATTERGORIES_SETTINGS,
+        categoryPack: 'pop_culture',
+        timerDurationSec: 90,
+      },
+    },
+  },
+  {
+    id: 'builtin_scattergories_family',
+    title: 'Scattergories: All-Ages Family',
+    description:
+      'Clean, laugh-out-loud word sprints perfect for family game nights, kids, classrooms, and mixed-age gatherings.',
+    mode: 'scattergories',
+    createdAt: '2026-01-25T08:10:00.000Z',
+    updatedAt: '2026-01-25T08:10:00.000Z',
+    isBuiltIn: true,
+    scattergories: {
+      settings: {
+        ...DEFAULT_SCATTERGORIES_SETTINGS,
+        categoryPack: 'all_ages_family',
+        categoriesPerRound: 10,
+        timerDurationSec: 120,
       },
     },
   },

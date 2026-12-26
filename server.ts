@@ -87,6 +87,17 @@ import {
   type InternalMafiaRuntime,
   type MafiaSessionAdapter,
 } from './server/mafiaEngine.ts';
+import {
+  buildScattergoriesPublicView,
+  clearScattergoriesTimers,
+  createScattergoriesRuntime,
+  ensureScattergoriesPlayerInit,
+  handleScattergoriesHostAction,
+  handleScattergoriesPlayerAction,
+  startScattergoriesGame,
+  type InternalScattergoriesRuntime,
+  type ScattergoriesSessionAdapter,
+} from './server/scattergoriesEngine.ts';
 
 interface InternalClueRecord extends JeopardyClue {
   categoryId: string;
@@ -307,6 +318,7 @@ interface InternalSession {
   dealOrNoDeal?: InternalDondRuntime;
   smarter5th?: InternalSmarter5thRuntime;
   mafiaWerewolf?: InternalMafiaRuntime;
+  scattergories?: InternalScattergoriesRuntime;
   howToPlaySync: {
     open: boolean;
     playing: boolean;
@@ -366,6 +378,7 @@ function clearSessionTimer(session: InternalSession) {
   clearDondTimers(session.dealOrNoDeal);
   clearSmarter5thTimers(session.smarter5th);
   clearMafiaTimers(session.mafiaWerewolf);
+  clearScattergoriesTimers(session.scattergories);
 }
 
 function makeDondAdapter(session: InternalSession): DondSessionAdapter {
@@ -433,6 +446,28 @@ function makeMafiaAdapter(session: InternalSession): MafiaSessionAdapter {
     triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
     broadcast: () => broadcastSession(session),
     sendToPlayer: (pid, payload) => sendToPlayer(session, pid, payload),
+    recordHistory: () => recordMatchToHistory(session),
+  };
+}
+
+function makeScattergoriesAdapter(session: InternalSession): ScattergoriesSessionAdapter {
+  return {
+    pin: session.pin,
+    get phase() {
+      return session.phase;
+    },
+    set phase(next) {
+      session.phase = next;
+    },
+    players: session.players,
+    get scattergories() {
+      return session.scattergories;
+    },
+    set scattergories(next) {
+      session.scattergories = next;
+    },
+    triggerCue: (effect, withConfetti = false) => triggerCue(session, effect, withConfetti),
+    broadcast: () => broadcastSession(session),
     recordHistory: () => recordMatchToHistory(session),
   };
 }
@@ -815,6 +850,10 @@ function buildPublicView(
     ? buildMafiaPublicView(makeMafiaAdapter(session), viewerPlayerId, isHost)
     : undefined;
 
+  const scattergoriesView = session.scattergories
+    ? buildScattergoriesPublicView(makeScattergoriesAdapter(session), viewerPlayerId, isHost)
+    : undefined;
+
   return {
     pin: session.pin,
     gameId: session.gameId,
@@ -832,6 +871,7 @@ function buildPublicView(
     dealOrNoDeal: dondView,
     smarter5th: smarter5thView,
     mafiaWerewolf: mafiaWerewolfView,
+    scattergories: scattergoriesView,
     howToPlaySync: session.howToPlaySync,
     soundCue: session.soundCue,
     confettiNonce: session.confettiNonce,
@@ -850,7 +890,8 @@ function broadcastSession(session: InternalSession) {
   const hasPerPlayerState =
     session.mode === 'deal_or_no_deal' ||
     session.mode === 'smarter_5th_grader' ||
-    session.mode === 'mafia_werewolf';
+    session.mode === 'mafia_werewolf' ||
+    session.mode === 'scattergories';
   const publicPayload = hasPerPlayerState
     ? null
     : JSON.stringify({
@@ -1129,6 +1170,10 @@ function initSessionFromGame(game: GameTemplate): InternalSession {
 
   if (game.mode === 'mafia_werewolf') {
     session.mafiaWerewolf = createMafiaRuntime(game.mafiaWerewolf);
+  }
+
+  if (game.mode === 'scattergories') {
+    session.scattergories = createScattergoriesRuntime(game.scattergories);
   }
 
   sessions.set(pin, session);
@@ -1699,6 +1744,7 @@ async function startServer() {
       dealOrNoDeal: body.dealOrNoDeal,
       smarter5th: body.smarter5th,
       mafiaWerewolf: body.mafiaWerewolf,
+      scattergories: body.scattergories,
     });
     res.status(201).json({ game: sanitizeGameForClient(created) });
   });
@@ -1737,6 +1783,7 @@ async function startServer() {
       dealOrNoDeal: body.dealOrNoDeal,
       smarter5th: body.smarter5th,
       mafiaWerewolf: body.mafiaWerewolf,
+      scattergories: body.scattergories,
       lockPin: body.lockPin,
       removeLockPin: body.removeLockPin,
     });
@@ -1988,6 +2035,9 @@ async function startServer() {
           }
           if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
             ensureMafiaPlayerInit(makeMafiaAdapter(session), player);
+          }
+          if (session.mode === 'scattergories' && session.scattergories) {
+            ensureScattergoriesPlayerInit(makeScattergoriesAdapter(session), player);
           }
           assignedPlayerId = player.id;
         }
@@ -2613,6 +2663,14 @@ async function startServer() {
         return;
       }
 
+      // Player Scattergories actions
+      if (conn.role === 'player' && conn.playerId && session.mode === 'scattergories' && session.scattergories) {
+        if (handleScattergoriesPlayerAction(makeScattergoriesAdapter(session), conn.playerId, type, msg)) {
+          return;
+        }
+        return;
+      }
+
       // All remaining actions require host role
       if (conn.role !== 'host') return;
 
@@ -2630,6 +2688,12 @@ async function startServer() {
 
       if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
         if (handleMafiaHostAction(makeMafiaAdapter(session), type, msg)) {
+          return;
+        }
+      }
+
+      if (session.mode === 'scattergories' && session.scattergories) {
+        if (handleScattergoriesHostAction(makeScattergoriesAdapter(session), type, msg)) {
           return;
         }
       }
@@ -2652,6 +2716,9 @@ async function startServer() {
           session.bingo?.playerCards.delete(playerId);
           if (session.mafiaWerewolf && session.phase === 'lobby') {
             delete session.mafiaWerewolf.playerStates[playerId];
+          }
+          if (session.scattergories && session.phase === 'lobby') {
+            delete session.scattergories.playerRound[playerId];
           }
           const conns = sessionClients.get(session.pin);
           if (conns) {
@@ -2698,6 +2765,9 @@ async function startServer() {
             }
             if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
               ensureMafiaPlayerInit(makeMafiaAdapter(session), newPlayer);
+            }
+            if (session.mode === 'scattergories' && session.scattergories) {
+              ensureScattergoriesPlayerInit(makeScattergoriesAdapter(session), newPlayer);
             }
           }
           broadcastSession(session);
@@ -2798,6 +2868,9 @@ async function startServer() {
             break;
           } else if (session.mode === 'mafia_werewolf' && session.mafiaWerewolf) {
             startMafiaGame(makeMafiaAdapter(session));
+            break;
+          } else if (session.mode === 'scattergories' && session.scattergories) {
+            startScattergoriesGame(makeScattergoriesAdapter(session));
             break;
           }
           broadcastSession(session);

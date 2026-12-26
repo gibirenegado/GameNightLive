@@ -20,6 +20,8 @@ function getModeLabel(mode: MatchHistoryRecord['mode']): string {
       return 'Are You Smarter Than a 5th Grader?';
     case 'mafia_werewolf':
       return 'Mafia & Werewolf';
+    case 'scattergories':
+      return 'Scattergories';
     default:
       return 'The Floor';
   }
@@ -29,7 +31,8 @@ function isPointsMode(mode: MatchHistoryRecord['mode']): boolean {
   return (
     mode === 'family_feud' ||
     mode === 'smarter_5th_grader' ||
-    mode === 'mafia_werewolf'
+    mode === 'mafia_werewolf' ||
+    mode === 'scattergories'
   );
 }
 

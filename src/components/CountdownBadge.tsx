@@ -6,6 +6,7 @@ interface CountdownBadgeProps {
   timerEndsAt: number | null;
   pausedSecondsLeft?: number | null;
   playTicks?: boolean;
+  urgentThresholdSec?: number;
   label?: string;
 }
 
@@ -22,6 +23,7 @@ export const CountdownBadge: React.FC<CountdownBadgeProps> = ({
   timerEndsAt,
   pausedSecondsLeft = null,
   playTicks = false,
+  urgentThresholdSec = 5,
   label,
 }) => {
   const [secondsLeft, setSecondsLeft] = useState<number>(0);
@@ -43,7 +45,7 @@ export const CountdownBadge: React.FC<CountdownBadgeProps> = ({
     const update = () => {
       const rem = Math.max(0, Math.ceil((timerEndsAt - Date.now()) / 1000));
       setSecondsLeft(rem);
-      if (playTicks && rem > 0 && rem <= 5 && lastTickSecRef.current !== rem) {
+      if (playTicks && rem > 0 && rem <= urgentThresholdSec && lastTickSecRef.current !== rem) {
         lastTickSecRef.current = rem;
         soundEngine.play('tick');
       }
@@ -52,11 +54,11 @@ export const CountdownBadge: React.FC<CountdownBadgeProps> = ({
     update();
     const id = window.setInterval(update, 120);
     return () => window.clearInterval(id);
-  }, [timerEndsAt, isPaused, pausedSecondsLeft, playTicks]);
+  }, [timerEndsAt, isPaused, pausedSecondsLeft, playTicks, urgentThresholdSec]);
 
   if ((!timerEndsAt && !isPaused) || secondsLeft <= 0) return null;
 
-  const urgent = !isPaused && secondsLeft <= 5;
+  const urgent = !isPaused && secondsLeft <= urgentThresholdSec;
 
   return (
     <div

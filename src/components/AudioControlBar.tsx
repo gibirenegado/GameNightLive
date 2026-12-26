@@ -18,6 +18,7 @@ const MODE_THEME_NAMES: Record<GameMode, string> = {
   deal_or_no_deal: 'Banker Tension',
   smarter_5th_grader: 'School March',
   mafia_werewolf: 'Midnight Noir',
+  scattergories: 'Tabletop Groove',
 };
 
 export const AudioControlBar: React.FC<AudioControlBarProps> = ({

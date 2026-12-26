@@ -12,6 +12,7 @@ interface WinnersPodiumProps {
   isHost: boolean;
   isProjector?: boolean;
   onMafiaPlayAgain?: () => void;
+  onScatterPlayAgain?: () => void;
   onCloseSession?: () => void;
   onBackToLibrary?: () => void;
 }
@@ -21,6 +22,7 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
   isHost,
   isProjector = false,
   onMafiaPlayAgain,
+  onScatterPlayAgain,
   onCloseSession,
   onBackToLibrary,
 }) => {
@@ -384,7 +386,9 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
                 )}
               </div>
               <p className="font-mono-num text-xl sm:text-2xl font-extrabold text-amber-300">
-                {session.mode === 'family_feud' || session.mode === 'smarter_5th_grader'
+                {session.mode === 'family_feud' ||
+                session.mode === 'smarter_5th_grader' ||
+                session.mode === 'scattergories'
                   ? formatPoints(slot.entry.score)
                   : formatPeso(slot.entry.score)}
               </p>
@@ -396,6 +400,26 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
           No contestant scores recorded in this session.
         </div>
       )}
+
+      {/* Scattergories Superlative Awards */}
+      {session.mode === 'scattergories' &&
+        session.scattergories &&
+        session.scattergories.superlatives.length > 0 && (
+          <div className="shrink-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {session.scattergories.superlatives.map((award) => (
+              <div
+                key={award.id}
+                className="rounded-xl border border-amber-400/40 bg-[#12192B] px-4 py-3 text-center space-y-0.5"
+              >
+                <p className="text-[11px] font-semibold text-amber-300">{award.title}</p>
+                <p className="font-display text-base font-extrabold text-white truncate">
+                  {award.playerName}
+                </p>
+                <p className="font-mono-num text-xs text-emerald-400">{award.statLabel}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
       {/* Full Leaderboard */}
       {entries.length > 0 && (
@@ -439,7 +463,9 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
                   )}
                 </div>
                 <span className="font-mono-num font-bold text-amber-300 shrink-0">
-                  {session.mode === 'family_feud' || session.mode === 'smarter_5th_grader'
+                  {session.mode === 'family_feud' ||
+                  session.mode === 'smarter_5th_grader' ||
+                  session.mode === 'scattergories'
                     ? formatPoints(entry.score)
                     : formatPeso(entry.score)}
                 </span>
@@ -461,6 +487,16 @@ export const WinnersPodium: React.FC<WinnersPodiumProps> = ({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            {session.mode === 'scattergories' && onScatterPlayAgain && (
+              <button
+                type="button"
+                onClick={onScatterPlayAgain}
+                className="flex items-center gap-2 rounded-lg bg-amber-400 px-4 py-2 text-sm font-bold text-slate-950 hover:bg-amber-300 transition-colors cursor-pointer"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Play Again (Same Lobby)
+              </button>
+            )}
             {onBackToLibrary && (
               <button
                 type="button"

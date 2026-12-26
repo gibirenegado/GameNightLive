@@ -82,6 +82,14 @@ export const HelpCenterView: React.FC<HelpCenterViewProps> = ({ onOpenHowToPlay 
             <Play className="h-3.5 w-3.5 fill-current text-rose-400" />
             Mafia &amp; Werewolf Walkthrough
           </button>
+          <button
+            type="button"
+            onClick={() => onOpenHowToPlay('scattergories')}
+            className="flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition-colors"
+          >
+            <Play className="h-3.5 w-3.5 fill-current text-amber-300" />
+            Scattergories Walkthrough
+          </button>
         </div>
       </div>
 

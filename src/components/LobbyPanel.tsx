@@ -3,6 +3,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import {
   Check,
   Copy,
+  Dices,
   DoorClosed,
   HelpCircle,
   Minus,
@@ -23,7 +24,14 @@ import type {
   BingoRoundConfig,
   LiveSessionState,
   MafiaSettings,
+  ScattergoriesCategoryPack,
+  ScattergoriesSettings,
 } from '../types';
+import {
+  DEFAULT_SCATTERGORIES_SETTINGS,
+  SCATTERGORIES_PACK_META,
+  parseCustomCategoriesText,
+} from '../data/scattergoriesCategories';
 import { BINGO_PATTERNS, BINGO_VARIANTS } from '../utils/bingo';
 import { DOND_VARIANTS } from '../utils/dond';
 import {
@@ -46,6 +54,7 @@ interface LobbyPanelProps {
   onUpdateTeamNames?: (nameA: string, nameB: string) => void;
   onUpdateBingoConfig?: (rounds: BingoRoundConfig[], autoDrawSec?: number) => void;
   onUpdateMafiaSettings?: (settings: Partial<MafiaSettings>) => void;
+  onUpdateScatterSettings?: (settings: Partial<ScattergoriesSettings>) => void;
   onOpenProjector?: () => void;
   onOpenHowToPlay?: () => void;
   onCloseSession?: () => void;
@@ -63,6 +72,7 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
   onUpdateTeamNames,
   onUpdateBingoConfig,
   onUpdateMafiaSettings,
+  onUpdateScatterSettings,
   onOpenProjector,
   onOpenHowToPlay,
   onCloseSession,
@@ -77,6 +87,8 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
   const isTheFloor = session.mode === 'the_floor';
   const isBingo = session.mode === 'bingo';
   const isMafia = session.mode === 'mafia_werewolf';
+  const isScatter = session.mode === 'scattergories';
+  const scatterSettings = session.scattergories?.settings || DEFAULT_SCATTERGORIES_SETTINGS;
   const joinUrl = `${window.location.origin}/?pin=${session.pin}`;
   const projectorUrl = `${window.location.origin}/?mode=projector&pin=${session.pin}`;
 
@@ -134,7 +146,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                 ? 'border-amber-500/45 bg-[#0F3D2E]/95'
                 : session.mode === 'mafia_werewolf'
                   ? 'border-rose-500/35 bg-[#120A16]/95'
-                  : 'border-slate-800 bg-slate-900';
+                  : session.mode === 'scattergories'
+                    ? 'border-amber-400/35 bg-[#12192B]/95'
+                    : 'border-slate-800 bg-slate-900';
 
   const modeBadgeColor = isBingo
     ? 'text-sky-700'
@@ -146,7 +160,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
           ? 'text-emerald-300'
           : session.mode === 'mafia_werewolf'
             ? 'text-rose-300'
-            : 'text-amber-400';
+            : session.mode === 'scattergories'
+              ? 'text-amber-300'
+              : 'text-amber-400';
 
   return (
     <div
@@ -194,7 +210,9 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                               ? mafiaSettings.theme === 'werewolf'
                                 ? 'Werewolf Live Room'
                                 : 'Mafia Live Room'
-                              : 'The Floor Live Room'}
+                              : session.mode === 'scattergories'
+                                ? 'Scattergories Live Room'
+                                : 'The Floor Live Room'}
               </p>
               <h2
                 className={`font-display text-2xl font-bold ${
@@ -1056,6 +1074,169 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
               </div>
             )}
 
+            {/* Scattergories Host Match Setup */}
+            {isScatter && (
+              <div className="rounded-xl border border-amber-400/30 bg-slate-950/90 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Dices className="h-4 w-4 text-amber-400" />
+                    <p className="text-xs font-bold uppercase tracking-wider text-amber-300">
+                      Scattergories Rules &amp; Category Pack
+                    </p>
+                  </div>
+                  <p className="text-[11px] text-slate-400 font-mono-num">
+                    {scatterSettings.totalRounds} Rds · {scatterSettings.categoriesPerRound} Cats · {scatterSettings.timerDurationSec}s
+                  </p>
+                </div>
+
+                {isHost && !isProjector && onUpdateScatterSettings ? (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">Rounds</label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={scatterSettings.totalRounds}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({
+                              totalRounds: Math.max(1, Math.min(15, Number(e.target.value) || 3)),
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs font-mono-num text-white"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">Categories</label>
+                        <select
+                          value={scatterSettings.categoriesPerRound}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({
+                              categoriesPerRound: Number(e.target.value) === 10 ? 10 : 12,
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white"
+                        >
+                          <option value={10}>10 / round</option>
+                          <option value={12}>12 / round</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">Timer</label>
+                        <select
+                          value={scatterSettings.timerDurationSec}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({
+                              timerDurationSec: Number(e.target.value) || 120,
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white"
+                        >
+                          <option value={60}>60s</option>
+                          <option value={90}>90s</option>
+                          <option value={120}>120s (Default)</option>
+                          <option value={180}>180s</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">Letter Die</label>
+                        <select
+                          value={scatterSettings.letterPool}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({
+                              letterPool: e.target.value === 'full_26' ? 'full_26' : 'standard_20',
+                            })
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white"
+                        >
+                          <option value="standard_20">20-Letter Die</option>
+                          <option value="full_26">Full A–Z</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-[11px] text-slate-400 mb-1">Category Pack</label>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        {(['classic_mix', 'pop_culture', 'all_ages_family', 'custom'] as ScattergoriesCategoryPack[]).map(
+                          (packId) => (
+                            <button
+                              key={packId}
+                              type="button"
+                              onClick={() => onUpdateScatterSettings({ categoryPack: packId })}
+                              className={`rounded-lg border px-2.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                                scatterSettings.categoryPack === packId
+                                  ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                                  : 'border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                              }`}
+                            >
+                              {SCATTERGORIES_PACK_META[packId].shortLabel}
+                            </button>
+                          )
+                        )}
+                      </div>
+                    </div>
+
+                    {scatterSettings.categoryPack === 'custom' && (
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Custom Categories (one per line · {scatterSettings.customCategories.length} added)
+                        </label>
+                        <textarea
+                          rows={4}
+                          defaultValue={scatterSettings.customCategories.join('\n')}
+                          onBlur={(e) =>
+                            onUpdateScatterSettings({
+                              customCategories: parseCustomCategoriesText(e.target.value),
+                            })
+                          }
+                          placeholder={'Type or paste one category per line...\nThings you find at a festival\nFavorite local snacks'}
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-5 pt-1">
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={scatterSettings.alliterationBonus}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({ alliterationBonus: e.target.checked })
+                          }
+                          className="h-4 w-4 accent-amber-400"
+                        />
+                        Alliteration Bonus (+1 per extra word, max +3)
+                      </label>
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={scatterSettings.soundEffectsEnabled}
+                          onChange={(e) =>
+                            onUpdateScatterSettings({ soundEffectsEnabled: e.target.checked })
+                          }
+                          className="h-4 w-4 accent-amber-400"
+                        />
+                        Die &amp; Stamp SFX
+                      </label>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    {SCATTERGORIES_PACK_META[scatterSettings.categoryPack].label} ·{' '}
+                    {scatterSettings.totalRounds} Rounds · {scatterSettings.categoriesPerRound} Categories ·{' '}
+                    {scatterSettings.timerDurationSec}s Timer ·{' '}
+                    {scatterSettings.letterPool === 'full_26' ? 'Full A–Z' : 'Standard 20-Letter Die'}
+                    {scatterSettings.alliterationBonus ? ' · Alliteration Bonus On' : ''}
+                  </p>
+                )}
+              </div>
+            )}
+
             {/* Player List */}
             {session.players.length === 0 ? (
               <div
@@ -1150,9 +1331,13 @@ export const LobbyPanel: React.FC<LobbyPanelProps> = ({
                                 ? player.connected
                                   ? 'Ready · Role Hidden'
                                   : 'Reconnecting'
-                                : player.connected
-                                  ? 'Ready on buzzer'
-                                  : 'Reconnecting'}
+                                : session.mode === 'scattergories'
+                                  ? player.connected
+                                    ? 'Clipboard Ready'
+                                    : 'Reconnecting'
+                                  : player.connected
+                                    ? 'Ready on buzzer'
+                                    : 'Reconnecting'}
                       </p>
                     </div>
 

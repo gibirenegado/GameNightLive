@@ -6,7 +6,8 @@ export type GameMode =
   | 'bingo'
   | 'deal_or_no_deal'
   | 'smarter_5th_grader'
-  | 'mafia_werewolf';
+  | 'mafia_werewolf'
+  | 'scattergories';
 
 export type JeopardyQuestionType =
   | 'identification'
@@ -230,6 +231,116 @@ export interface MafiaSettings {
   voiceRate: number; // 0.75..1.15 (default 0.90)
 }
 
+export type ScattergoriesLetterPool = 'standard_20' | 'full_26';
+
+export type ScattergoriesCategoryPack =
+  | 'classic_mix'
+  | 'pop_culture'
+  | 'all_ages_family'
+  | 'custom';
+
+export interface ScattergoriesSettings {
+  totalRounds: number; // 1..15 (default 3)
+  categoriesPerRound: 10 | 12; // default 12
+  timerDurationSec: number; // 30..300 (default 120)
+  letterPool: ScattergoriesLetterPool;
+  categoryPack: ScattergoriesCategoryPack;
+  customCategories: string[];
+  alliterationBonus: boolean;
+  soundEffectsEnabled: boolean;
+}
+
+export interface ScattergoriesAnswerEntry {
+  playerId: string;
+  playerName: string;
+  rawText: string;
+  normalized: string;
+  status: 'blank' | 'valid' | 'duplicate' | 'invalid';
+  reason: 'blank' | 'auto_duplicate' | 'manual_duplicate' | 'vote_invalid' | 'host_rejected' | 'host_approved' | 'vote_valid' | 'unique';
+  linkedGroupId: string | null;
+  basePoints: number;
+  alliterationBonus: number;
+  totalPoints: number;
+  challengedByPlayerId: string | null;
+  hostOverride: 'none' | 'approve' | 'reject';
+}
+
+export interface ScattergoriesCategoryReview {
+  index: number;
+  prompt: string;
+  skippedEmpty: boolean;
+  answers: ScattergoriesAnswerEntry[];
+}
+
+export interface ScattergoriesActiveChallenge {
+  categoryIndex: number;
+  targetPlayerId: string;
+  targetPlayerName: string;
+  answerText: string;
+  challengerId: string; // 'host' or playerId
+  challengerName: string;
+  endsAt: number;
+  durationSec: number;
+  validVotes: number;
+  invalidVotes: number;
+  eligibleVoterCount: number;
+  votedPlayerIds: string[];
+  resolvedOutcome: 'valid' | 'invalid' | null;
+}
+
+export interface ScattergoriesRoundHistoryEntry {
+  roundNumber: number;
+  letter: string;
+  categoriesCount: number;
+  pointsByPlayer: Record<string, number>;
+}
+
+export interface ScattergoriesSuperlative {
+  id: string;
+  title: string;
+  playerId: string;
+  playerName: string;
+  statLabel: string;
+}
+
+export interface ScattergoriesPlayerRosterEntry {
+  playerId: string;
+  playerName: string;
+  score: number;
+  roundScore: number;
+  connected: boolean;
+  isSpectator: boolean; // late joiners wait until next round
+  lockedIn: boolean;
+  answeredCount: number;
+  lockedInAtMs: number | null;
+}
+
+export interface ScattergoriesLiveState {
+  settings: ScattergoriesSettings;
+  roundNumber: number;
+  totalRounds: number;
+  letter: string | null;
+  usedLetters: string[];
+  rollNonce: number;
+  categories: string[];
+  timerEndsAt: number | null;
+  timerDurationSec: number;
+  timerPaused: boolean;
+  timerPausedRemainingSec: number | null;
+  players: ScattergoriesPlayerRosterEntry[];
+  // Review state
+  reviewCategoryIndex: number;
+  reviewCategories: ScattergoriesCategoryReview[];
+  activeChallenge: ScattergoriesActiveChallenge | null;
+  roundHistory: ScattergoriesRoundHistoryEntry[];
+  superlatives: ScattergoriesSuperlative[];
+  // Per-player personalized state (strictly scoped server-side)
+  myIsSpectator: boolean;
+  myAnswers: string[];
+  myLockedIn: boolean;
+  myChallengeVote: 'valid' | 'invalid' | null;
+}
+
 export interface GameTemplate {
   id: string;
   title: string;
@@ -268,6 +379,9 @@ export interface GameTemplate {
   };
   mafiaWerewolf?: {
     settings: MafiaSettings;
+  };
+  scattergories?: {
+    settings: ScattergoriesSettings;
   };
 }
 
@@ -316,6 +430,10 @@ export type SessionPhase =
   | 'mafia_day_discussion'
   | 'mafia_day_voting'
   | 'mafia_vote_reveal'
+  | 'scatter_roll'
+  | 'scatter_answering'
+  | 'scatter_review'
+  | 'scatter_round_leaderboard'
   | 'game_over';
 
 export type SoundEffectName =
@@ -342,6 +460,10 @@ export type SoundEffectName =
   | 'mafia_night'
   | 'mafia_morning'
   | 'mafia_save'
+  | 'dice_roll'
+  | 'paper_scratch'
+  | 'stamp_duplicate'
+  | 'round_buzzer'
   | 'victory';
 
 export interface ActiveJeopardyClueView {
@@ -920,6 +1042,7 @@ export interface LiveSessionState {
   dealOrNoDeal?: DealOrNoDealLiveState;
   smarter5th?: Smarter5thLiveState;
   mafiaWerewolf?: MafiaLiveState;
+  scattergories?: ScattergoriesLiveState;
   howToPlaySync: {
     open: boolean;
     playing: boolean;

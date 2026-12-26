@@ -28,6 +28,7 @@ import { BingoArena } from './components/BingoArena';
 import { DealOrNoDealArena } from './components/DealOrNoDealArena';
 import { Smarter5thArena } from './components/Smarter5thArena';
 import { MafiaWerewolfArena } from './components/MafiaWerewolfArena';
+import { ScattergoriesArena } from './components/ScattergoriesArena';
 import { WinnersPodium } from './components/WinnersPodium';
 import { PlayerBuzzerView } from './components/PlayerBuzzerView';
 import type { BingoPlayerNotice } from './components/PlayerBingoView';
@@ -582,7 +583,9 @@ export default function App() {
                 ? 'bg-[#072118] text-slate-100'
                 : activeStageMode === 'mafia_werewolf'
                   ? 'bg-[#060813] text-slate-100'
-                  : 'bg-slate-950 text-slate-100';
+                  : activeStageMode === 'scattergories'
+                    ? 'bg-[#0E1525] text-slate-100'
+                    : 'bg-slate-950 text-slate-100';
 
   return (
     <div className={`min-h-screen flex flex-col transition-colors duration-300 ${appBgClass}`}>
@@ -871,6 +874,18 @@ export default function App() {
                 onMafiaCastVote={(targetPlayerId) =>
                   sendWs({ type: 'player:mafia_cast_vote', targetPlayerId })
                 }
+                onScatterUpdateAnswers={(answers) =>
+                  sendWs({ type: 'player:scatter_update_answers', answers })
+                }
+                onScatterLockIn={(answers, unlock) =>
+                  sendWs({ type: 'player:scatter_lock_in', answers, unlock })
+                }
+                onScatterChallenge={(categoryIndex, targetPlayerId) =>
+                  sendWs({ type: 'player:scatter_challenge', categoryIndex, targetPlayerId })
+                }
+                onScatterVoteChallenge={(vote) =>
+                  sendWs({ type: 'player:scatter_vote_challenge', vote })
+                }
                 onLeaveSession={() => {
                   try {
                     localStorage.removeItem(PLAYER_SESSION_STORAGE_KEY);
@@ -985,6 +1000,12 @@ export default function App() {
                     onUpdateMafiaSettings={(settings) =>
                       sendWs({
                         type: 'host:mafia_update_settings',
+                        settings,
+                      })
+                    }
+                    onUpdateScatterSettings={(settings) =>
+                      sendWs({
+                        type: 'host:scatter_update_settings',
                         settings,
                       })
                     }
@@ -1255,11 +1276,55 @@ export default function App() {
                     />
                   )}
 
+                {liveSession.mode === 'scattergories' &&
+                  liveSession.phase.startsWith('scatter_') && (
+                    <ScattergoriesArena
+                      session={liveSession}
+                      isHost
+                      onRerollLetter={() => sendWs({ type: 'host:scatter_reroll_letter' })}
+                      onAdjustTimer={(action, deltaSec) =>
+                        sendWs({ type: 'host:scatter_adjust_timer', action, deltaSec })
+                      }
+                      onEndAnswering={() => sendWs({ type: 'host:scatter_end_answering' })}
+                      onReviewNav={(direction, index) =>
+                        sendWs({ type: 'host:scatter_review_nav', direction, index })
+                      }
+                      onChallenge={(categoryIndex, targetPlayerId) =>
+                        sendWs({ type: 'host:scatter_challenge', categoryIndex, targetPlayerId })
+                      }
+                      onResolveChallenge={() =>
+                        sendWs({ type: 'host:scatter_resolve_challenge' })
+                      }
+                      onOverrideAnswer={(categoryIndex, targetPlayerId, override) =>
+                        sendWs({
+                          type: 'host:scatter_override_answer',
+                          categoryIndex,
+                          targetPlayerId,
+                          override,
+                        })
+                      }
+                      onLinkDuplicates={(categoryIndex, playerIds) =>
+                        sendWs({ type: 'host:scatter_link_duplicates', categoryIndex, playerIds })
+                      }
+                      onUnlinkDuplicate={(categoryIndex, targetPlayerId) =>
+                        sendWs({
+                          type: 'host:scatter_unlink_duplicate',
+                          categoryIndex,
+                          targetPlayerId,
+                        })
+                      }
+                      onFinishRound={() => sendWs({ type: 'host:scatter_finish_round' })}
+                      onNextRound={() => sendWs({ type: 'host:scatter_next_round' })}
+                      onEndGame={() => sendWs({ type: 'host:end_game' })}
+                    />
+                  )}
+
                 {liveSession.phase === 'game_over' && (
                   <WinnersPodium
                     session={liveSession}
                     isHost
                     onMafiaPlayAgain={() => sendWs({ type: 'host:mafia_play_again' })}
+                    onScatterPlayAgain={() => sendWs({ type: 'host:scatter_play_again' })}
                     onBackToLibrary={() => setActiveTab('library')}
                     onCloseSession={() => {
                       sendWs({ type: 'host:close_session' });

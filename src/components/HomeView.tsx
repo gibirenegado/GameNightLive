@@ -4,6 +4,7 @@ import {
   Briefcase,
   CircleDot,
   Crown,
+  Dices,
   GraduationCap,
   HelpCircle,
   Layers,
@@ -122,6 +123,17 @@ const GAME_CATALOG: {
     accentText: 'text-rose-400',
     buttonBg: 'bg-rose-500 text-white hover:bg-rose-400',
     icon: Moon,
+  },
+  {
+    id: 'scattergories',
+    label: 'Scattergories',
+    tagline: '20-Sided Letter Die · Auto-Duplicates · Group Voting',
+    description:
+      'Race the clock on phone clipboards across 10 or 12 categories with a giant rolling letter die, auto-duplicate cancellation, 10s challenge votes, and Alliteration Bonuses.',
+    accentBorder: 'hover:border-amber-400/60',
+    accentText: 'text-amber-300',
+    buttonBg: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
+    icon: Dices,
   },
 ];
 

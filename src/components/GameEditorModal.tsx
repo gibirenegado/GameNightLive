@@ -16,10 +16,18 @@ import type {
   MafiaSettings,
   MafiaTheme,
   MillionaireQuestion,
+  ScattergoriesCategoryPack,
+  ScattergoriesSettings,
   Smarter5thCustomQuestion,
   Smarter5thPack,
 } from '../types';
 import { DEFAULT_MAFIA_SETTINGS, getMafiaFactionNames } from '../utils/mafia';
+import {
+  DEFAULT_SCATTERGORIES_SETTINGS,
+  SCATTERGORIES_CATEGORY_BANKS,
+  SCATTERGORIES_PACK_META,
+  parseCustomCategoriesText,
+} from '../data/scattergoriesCategories';
 import { FLOOR_CATEGORY_TYPES, FLOOR_PRESET_CATEGORIES } from '../data/floorPresets';
 import { FLOOR_FLAG_CATALOG, FLOOR_PICTURE_CATALOG } from './floorPictures';
 import {
@@ -188,6 +196,15 @@ function defaultMafiaDraft(): NonNullable<GameTemplate['mafiaWerewolf']> {
   };
 }
 
+function defaultScattergoriesDraft(): NonNullable<GameTemplate['scattergories']> {
+  return {
+    settings: {
+      ...DEFAULT_SCATTERGORIES_SETTINGS,
+      customCategories: [...DEFAULT_SCATTERGORIES_SETTINGS.customCategories],
+    },
+  };
+}
+
 export const GameEditorModal: React.FC<GameEditorModalProps> = ({
   open,
   initialGame,
@@ -249,6 +266,21 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
         }
       : def;
   });
+  const [scattergories, setScattergories] = useState<NonNullable<GameTemplate['scattergories']>>(() => {
+    const def = defaultScattergoriesDraft();
+    return initialGame?.scattergories
+      ? {
+          settings: {
+            ...def.settings,
+            ...(initialGame.scattergories.settings || {}),
+            customCategories: [...(initialGame.scattergories.settings?.customCategories || [])],
+          },
+        }
+      : def;
+  });
+  const [customCategoriesText, setCustomCategoriesText] = useState<string>(
+    () => (initialGame?.scattergories?.settings?.customCategories || []).join('\n')
+  );
   const [presetToImport, setPresetToImport] = useState<string>(FLOOR_PRESET_CATEGORIES[0].id);
   const [expandedFloorCatIds, setExpandedFloorCatIds] = useState<Record<string, boolean>>({});
 
@@ -299,6 +331,15 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
           dealOrNoDeal: mode === 'deal_or_no_deal' ? dealOrNoDeal : undefined,
           smarter5th: mode === 'smarter_5th_grader' ? smarter5th : undefined,
           mafiaWerewolf: mode === 'mafia_werewolf' ? mafiaWerewolf : undefined,
+          scattergories:
+            mode === 'scattergories'
+              ? {
+                  settings: {
+                    ...scattergories.settings,
+                    customCategories: parseCustomCategoriesText(customCategoriesText),
+                  },
+                }
+              : undefined,
           lockPin: lockPin.trim() || undefined,
           removeLockPin,
           authPin,
@@ -422,10 +463,15 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           ? 'Are You Smarter Than a 5th Grader? Show'
                           : mode === 'mafia_werewolf'
                             ? 'Mafia & Werewolf Show'
-                            : 'The Floor Duel Grid'}
+                            : mode === 'scattergories'
+                              ? 'Scattergories Show'
+                              : 'The Floor Duel Grid'}
             </h2>
             <p className="text-xs text-slate-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
+              {mode === 'family_feud' ||
+              mode === 'smarter_5th_grader' ||
+              mode === 'mafia_werewolf' ||
+              mode === 'scattergories'
                 ? 'All scores displayed in Points (pts)'
                 : 'All values displayed in Philippine Peso (₱)'}
             </p>
@@ -455,7 +501,9 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                             ? `Custom Questions (${smarter5th.customQuestions?.length || 0})`
                             : mode === 'mafia_werewolf'
                               ? 'Theme & Role Deck'
-                              : `Categories (${theFloor.categories.length})`}
+                              : mode === 'scattergories'
+                                ? 'Category Pack & List'
+                                : `Categories (${theFloor.categories.length})`}
               </button>
               <button
                 type="button"
@@ -1490,6 +1538,145 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                           Enable AI Voice Moderator Narration (Host)
                         </label>
                       </div>
+                    </div>
+                  </div>
+                ) : mode === 'scattergories' ? (
+                  <div className="rounded-xl border border-slate-800 bg-slate-950 p-5 space-y-5">
+                    <h3 className="font-display text-base font-bold text-white">
+                      Rounds, Timer, Letter Die &amp; Scoring Rules
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Number of Rounds (1–15)
+                        </label>
+                        <input
+                          type="number"
+                          min={1}
+                          max={15}
+                          value={scattergories.settings.totalRounds}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                totalRounds: Math.max(1, Math.min(15, Number(e.target.value) || 3)),
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-amber-300"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Categories per Round
+                        </label>
+                        <select
+                          value={scattergories.settings.categoriesPerRound}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                categoriesPerRound: Number(e.target.value) === 10 ? 10 : 12,
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        >
+                          <option value={10}>10 Categories</option>
+                          <option value={12}>12 Categories (Standard)</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Sprint Timer Duration
+                        </label>
+                        <select
+                          value={scattergories.settings.timerDurationSec}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                timerDurationSec: Number(e.target.value) as ScattergoriesSettings['timerDurationSec'],
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-num text-sm text-emerald-300"
+                        >
+                          <option value={60}>60 seconds</option>
+                          <option value={90}>90 seconds</option>
+                          <option value={120}>120 seconds (Default)</option>
+                          <option value={180}>180 seconds</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-slate-400 mb-1">
+                          Letter Die Pool
+                        </label>
+                        <select
+                          value={scattergories.settings.letterPool}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: {
+                                ...p.settings,
+                                letterPool: e.target.value as ScattergoriesSettings['letterPool'],
+                              },
+                            }))
+                          }
+                          className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-white"
+                        >
+                          <option value="standard_20">Standard 20-Letter Die (No Q/U/V/X/Y/Z)</option>
+                          <option value="full_az">Full A–Z Alphabet (26 letters)</option>
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                      <label className="flex items-start gap-3 rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-sm text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={scattergories.settings.alliterationBonus}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: { ...p.settings, alliterationBonus: e.target.checked },
+                            }))
+                          }
+                          className="mt-0.5 h-4 w-4 accent-amber-400"
+                        />
+                        <span>
+                          <span className="font-semibold text-white block">Alliteration Bonus</span>
+                          <span className="text-xs text-slate-400">
+                            Award +1 bonus point per extra matching word in a valid answer (max +3 per category).
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-3 rounded-lg border border-slate-800 bg-slate-900/70 p-3 text-sm text-slate-200 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={scattergories.settings.soundEffectsEnabled}
+                          onChange={(e) =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: { ...p.settings, soundEffectsEnabled: e.target.checked },
+                            }))
+                          }
+                          className="mt-0.5 h-4 w-4 accent-emerald-400"
+                        />
+                        <span>
+                          <span className="font-semibold text-white block">Sound Effects</span>
+                          <span className="text-xs text-slate-400">
+                            Play dice roll, paper scratch, duplicate stamp, and final buzzer audio cues.
+                          </span>
+                        </span>
+                      </label>
                     </div>
                   </div>
                 ) : (
@@ -3101,6 +3288,119 @@ export const GameEditorModal: React.FC<GameEditorModalProps> = ({
                       </div>
                     </div>
                   </div>
+                </div>
+              );
+            })()}
+            {activeTab === 'content' && mode === 'scattergories' && (() => {
+              const ss = scattergories.settings;
+              const parsedCustom = parseCustomCategoriesText(customCategoriesText);
+              const packOrder: ScattergoriesCategoryPack[] = [
+                'classic_mix',
+                'pop_culture',
+                'all_ages_family',
+                'custom',
+              ];
+              const activeBank =
+                ss.categoryPack !== 'custom'
+                  ? SCATTERGORIES_CATEGORY_BANKS[ss.categoryPack]
+                  : parsedCustom;
+              return (
+                <div className="space-y-5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {packOrder.map((packId) => {
+                      const meta = SCATTERGORIES_PACK_META[packId];
+                      const selected = ss.categoryPack === packId;
+                      const count =
+                        packId === 'custom'
+                          ? parsedCustom.length
+                          : SCATTERGORIES_CATEGORY_BANKS[packId].length;
+                      return (
+                        <button
+                          key={packId}
+                          type="button"
+                          onClick={() =>
+                            setScattergories((p) => ({
+                              ...p,
+                              settings: { ...p.settings, categoryPack: packId },
+                            }))
+                          }
+                          className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                            selected
+                              ? 'border-amber-400 bg-amber-400/12'
+                              : 'border-slate-800 bg-slate-950 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="font-display text-sm font-bold text-white">
+                              {meta.label}
+                            </p>
+                            <span className="font-mono-num text-xs text-amber-300">
+                              {count} {packId === 'custom' ? 'listed' : 'prompts'}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1">{meta.description}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {ss.categoryPack === 'custom' ? (
+                    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="font-display text-sm font-bold text-white">
+                            Custom Category List (one per line)
+                          </h3>
+                          <p className="text-xs text-slate-400 mt-0.5">
+                            Number prefixes like &quot;1.&quot; and duplicates are cleaned automatically. Add at least {ss.categoriesPerRound} prompts for a full sheet.
+                          </p>
+                        </div>
+                        <span className="font-mono-num text-xs font-semibold text-amber-300">
+                          {parsedCustom.length} categories ready
+                        </span>
+                      </div>
+                      <textarea
+                        rows={10}
+                        value={customCategoriesText}
+                        onChange={(e) => {
+                          setCustomCategoriesText(e.target.value);
+                          setScattergories((p) => ({
+                            ...p,
+                            settings: {
+                              ...p.settings,
+                              customCategories: parseCustomCategoriesText(e.target.value),
+                            },
+                          }));
+                        }}
+                        placeholder={'Things found in a backpack\nFamous duo or pair\nSnacks you eat at the movies\n...'}
+                        className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+                      />
+                    </div>
+                  ) : (
+                    <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-display text-sm font-bold text-white">
+                          Sample Prompts — {SCATTERGORIES_PACK_META[ss.categoryPack].label}
+                        </h3>
+                        <span className="font-mono-num text-xs text-slate-400">
+                          Showing 12 of {activeBank.length}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {activeBank.slice(0, 12).map((prompt, idx) => (
+                          <div
+                            key={`${ss.categoryPack}-${idx}`}
+                            className="flex items-center gap-2.5 rounded-lg border border-slate-800/80 bg-slate-900/70 px-3 py-2 text-xs text-slate-200"
+                          >
+                            <span className="font-mono-num font-bold text-amber-300 w-5 shrink-0">
+                              {idx + 1}.
+                            </span>
+                            <span className="truncate">{prompt}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               );
             })()}

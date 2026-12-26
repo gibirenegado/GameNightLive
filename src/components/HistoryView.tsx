@@ -106,7 +106,9 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                                     ? 'Are You Smarter Than a 5th Grader?'
                                     : rec.mode === 'mafia_werewolf'
                                       ? 'Mafia & Werewolf'
-                                      : 'The Floor'}
+                                      : rec.mode === 'scattergories'
+                                        ? 'Scattergories'
+                                        : 'The Floor'}
                       </span>
                       <span aria-hidden="true">·</span>
                       <span className="font-mono-num">PIN {rec.pin}</span>
@@ -127,7 +129,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                       <p className="font-mono-num text-lg font-extrabold text-emerald-400">
                         {rec.mode === 'family_feud' ||
                         rec.mode === 'smarter_5th_grader' ||
-                        rec.mode === 'mafia_werewolf'
+                        rec.mode === 'mafia_werewolf' ||
+                        rec.mode === 'scattergories'
                           ? formatPoints(rec.winnerScore)
                           : formatPeso(rec.winnerScore)}
                       </p>
@@ -158,7 +161,8 @@ export const HistoryView: React.FC<HistoryViewProps> = ({
                             <span className="font-mono-num font-bold text-amber-300 ml-2">
                               {rec.mode === 'family_feud' ||
                               rec.mode === 'smarter_5th_grader' ||
-                              rec.mode === 'mafia_werewolf'
+                              rec.mode === 'mafia_werewolf' ||
+                              rec.mode === 'scattergories'
                                 ? formatPoints(s.score)
                                 : formatPeso(s.score)}
                             </span>

@@ -5,6 +5,7 @@ import {
   Briefcase,
   CircleDot,
   Crown,
+  Dices,
   GraduationCap,
   HelpCircle,
   Moon,
@@ -42,7 +43,8 @@ interface SlideScene {
     | 'bingo'
     | 'dond'
     | 'smarter5th'
-    | 'mafia';
+    | 'mafia'
+    | 'scatter';
 }
 
 const JEOPARDY_SCENES: SlideScene[] = [
@@ -485,6 +487,61 @@ const MAFIA_SCENES: SlideScene[] = [
   },
 ];
 
+const SCATTERGORIES_SCENES: SlideScene[] = [
+  {
+    id: 'sc1',
+    title: 'Roll the 20-Sided Letter Die',
+    subtitle: '2–20+ Players · Standard 20-Letter or Full A–Z',
+    bullets: [
+      'Host picks rounds, categories (10 or 12), timer duration, and a category pack or custom list.',
+      'The giant 20-sided die rolls a fresh letter every round without repeats.',
+    ],
+    narration:
+      'Welcome to Scattergories on Game Night Live! Each round begins by rolling the giant letter die to pick your starting letter, revealing a fresh list of categories on both the big screen and every phone.',
+    durationMs: 9000,
+    icon: 'scatter',
+  },
+  {
+    id: 'sc2',
+    title: 'Fill Your Mobile Clipboard',
+    subtitle: 'Simultaneous Sprint · Auto-Saved Drafts',
+    bullets: [
+      'Type answers starting with the round letter before the countdown hits zero.',
+      'Drafts save automatically—tap Lock In early to show a ready check on the host screen.',
+    ],
+    narration:
+      'Race the clock on your phone clipboard to enter one clever answer per category starting with the rolled letter. Your answers auto-save as you type, and you can lock in early once your sheet is complete.',
+    durationMs: 9000,
+    icon: 'join',
+  },
+  {
+    id: 'sc3',
+    title: 'Auto-Dupes & 10-Second Challenges',
+    subtitle: 'Fair Scoring · Optional Alliteration Bonus',
+    bullets: [
+      'Exact duplicates (ignoring The, A, An) are crossed out automatically for zero points.',
+      'Tap Challenge! on any questionable word to trigger a 10-second majority vote—ties stay Valid.',
+    ],
+    narration:
+      'When time expires, identical answers cancel out automatically. During category review, anyone can challenge a dubious answer for a quick ten-second vote, while valid multi-word alliterations can earn bonus points.',
+    durationMs: 9500,
+    icon: 'buzz',
+  },
+  {
+    id: 'sc4',
+    title: 'Round Leaderboard & Superlatives',
+    subtitle: 'Host Overrides · Winner’s Podium',
+    bullets: [
+      'The host can override rulings or manually link near-duplicates like Coke and Coca-Cola.',
+      'Climb the leaderboard each round to win the podium and special end-game awards.',
+    ],
+    narration:
+      'The host can link near-duplicates or override rulings at any time before scores update. After the final round, celebrate on the winner podium with awards for unique answers, alliteration, and speed!',
+    durationMs: 9000,
+    icon: 'podium',
+  },
+];
+
 function selectFemaleEnglishVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
   const english = voices.filter((v) => v.lang.toLowerCase().startsWith('en'));
   if (english.length === 0) return null;
@@ -562,7 +619,9 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
                   ? SMARTER_5TH_SCENES
                   : selectedMode === 'mafia_werewolf'
                     ? MAFIA_SCENES
-                    : JEOPARDY_SCENES,
+                    : selectedMode === 'scattergories'
+                      ? SCATTERGORIES_SCENES
+                      : JEOPARDY_SCENES,
     [selectedMode]
   );
 
@@ -944,6 +1003,8 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
         return <GraduationCap className="h-14 w-14 text-emerald-300" />;
       case 'mafia':
         return <Moon className="h-14 w-14 text-rose-300" />;
+      case 'scatter':
+        return <Dices className="h-14 w-14 text-amber-300" />;
     }
   };
 
@@ -1070,6 +1131,20 @@ export const HowToPlayModal: React.FC<HowToPlayModalProps> = ({
                   }`}
                 >
                   Mafia &amp; Werewolf
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedMode('scattergories');
+                    jumpToSlide(0);
+                  }}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selectedMode === 'scattergories'
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  Scattergories
                 </button>
               </div>
             )}

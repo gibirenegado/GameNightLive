@@ -28,6 +28,7 @@ import { PlayerBingoView, type BingoPlayerNotice } from './PlayerBingoView';
 import { PlayerDealOrNoDealView } from './PlayerDealOrNoDealView';
 import { PlayerSmarter5thView } from './PlayerSmarter5thView';
 import { PlayerMafiaView } from './PlayerMafiaView';
+import { PlayerScattergoriesView } from './PlayerScattergoriesView';
 
 interface PlayerBuzzerViewProps {
   session: LiveSessionState;
@@ -76,6 +77,10 @@ interface PlayerBuzzerViewProps {
   }) => void;
   onMafiaSkipToVote?: () => void;
   onMafiaCastVote?: (targetPlayerId: string) => void;
+  onScatterUpdateAnswers?: (answers: string[]) => void;
+  onScatterLockIn?: (answers: string[], unlock?: boolean) => void;
+  onScatterChallenge?: (categoryIndex: number, targetPlayerId: string) => void;
+  onScatterVoteChallenge?: (vote: 'valid' | 'invalid') => void;
   onLeaveSession: () => void;
 }
 
@@ -117,6 +122,10 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
   onMafiaNightAction,
   onMafiaSkipToVote,
   onMafiaCastVote,
+  onScatterUpdateAnswers,
+  onScatterLockIn,
+  onScatterChallenge,
+  onScatterVoteChallenge,
   onLeaveSession,
 }) => {
   const me = session.players.find((p) => p.id === playerId);
@@ -143,6 +152,21 @@ export const PlayerBuzzerView: React.FC<PlayerBuzzerViewProps> = ({
         onNightAction={(payload) => onMafiaNightAction?.(payload)}
         onSkipToVote={() => onMafiaSkipToVote?.()}
         onCastVote={(target) => onMafiaCastVote?.(target)}
+        onLeaveSession={onLeaveSession}
+      />
+    );
+  }
+
+  // Dedicated Scattergories Phone Clipboard View
+  if (session.mode === 'scattergories' && session.scattergories) {
+    return (
+      <PlayerScattergoriesView
+        session={session}
+        playerId={playerId}
+        onUpdateAnswers={(answers) => onScatterUpdateAnswers?.(answers)}
+        onLockIn={(answers, unlock) => onScatterLockIn?.(answers, unlock)}
+        onChallenge={(catIdx, targetId) => onScatterChallenge?.(catIdx, targetId)}
+        onVoteChallenge={(vote) => onScatterVoteChallenge?.(vote)}
         onLeaveSession={onLeaveSession}
       />
     );

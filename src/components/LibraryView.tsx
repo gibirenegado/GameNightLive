@@ -5,6 +5,7 @@ import {
   CircleDot,
   Copy,
   Crown,
+  Dices,
   Edit3,
   GraduationCap,
   HelpCircle,
@@ -23,6 +24,7 @@ import {
 import type { GameMode, GameTemplate, MatchHistoryRecord } from '../types';
 import { BINGO_VARIANTS, getBingoPatternMeta } from '../utils/bingo';
 import { DOND_VARIANTS } from '../utils/dond';
+import { SCATTERGORIES_PACK_META } from '../data/scattergoriesCategories';
 import { SMARTER_5TH_PACK_META } from '../data/smarterThan5thGraderQuestions';
 import { formatPeso, formatPoints } from '../utils/format';
 
@@ -130,6 +132,16 @@ const GAME_DASHBOARD_META: Record<
     accentBorder: 'border-rose-500/30',
     supportsAi: false,
     icon: Moon,
+  },
+  scattergories: {
+    label: 'Scattergories',
+    subtitle:
+      'Roll the 20-sided letter die, answer 10 or 12 categories on phone clipboards, auto-cancel duplicates, and vote on challenges live.',
+    createLabel: 'New Scattergories Game',
+    accentText: 'text-amber-300',
+    accentBorder: 'border-amber-400/30',
+    supportsAi: false,
+    icon: Dices,
   },
 };
 
@@ -265,12 +277,18 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
         <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 flex items-center justify-between gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
+              {mode === 'family_feud' ||
+              mode === 'smarter_5th_grader' ||
+              mode === 'mafia_werewolf' ||
+              mode === 'scattergories'
                 ? 'Top Recorded Score'
                 : 'Top Recorded Prize'}
             </p>
             <p className="mt-1.5 font-mono-num text-3xl font-black text-emerald-400">
-              {mode === 'family_feud' || mode === 'smarter_5th_grader' || mode === 'mafia_werewolf'
+              {mode === 'family_feud' ||
+              mode === 'smarter_5th_grader' ||
+              mode === 'mafia_werewolf' ||
+              mode === 'scattergories'
                 ? formatPoints(topPrize)
                 : formatPeso(topPrize)}
             </p>
@@ -281,7 +299,9 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
                   ? 'Highest single match classroom score'
                   : mode === 'mafia_werewolf'
                     ? 'Highest single match survivor score'
-                    : 'Highest single match payout'}
+                    : mode === 'scattergories'
+                      ? 'Highest single match word score'
+                      : 'Highest single match payout'}
             </p>
           </div>
           <Trophy className="h-8 w-8 text-amber-400/70 shrink-0" />
@@ -423,6 +443,13 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
               metaSummary = `${themeLabel} · ${evilLabel} · ${Math.round(
                 (ms?.discussionTimerSec || 180) / 60
               )}m Day`;
+            } else if (game.mode === 'scattergories') {
+              const ss = game.scattergories?.settings;
+              const packLabel =
+                SCATTERGORIES_PACK_META[ss?.categoryPack || 'classic_mix']?.shortLabel || 'Classic';
+              metaSummary = `${packLabel} · ${ss?.totalRounds || 3} Rds · ${
+                ss?.categoriesPerRound || 12
+              } Cats · ${ss?.timerDurationSec || 120}s`;
             }
 
             return (

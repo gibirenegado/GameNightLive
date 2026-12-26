@@ -292,6 +292,33 @@ const GAME_THEMES: Record<GameMode | 'default', GameShowTheme> = {
     ],
   },
 
+  // Scattergories: Crisp retro-modern tabletop marimba & snappy brush groove
+  scattergories: {
+    stepMs: 225,
+    bassType: 'triangle',
+    leadType: 'triangle',
+    chordType: 'sine',
+    filterHz: 2500,
+    steps: [
+      { bass: N.C3, chord: [N.C4, N.E4, N.G4], lead: N.E5, kick: true },
+      { lead: N.G4, hat: true },
+      { bass: N.E3, lead: N.C5, snare: true },
+      { lead: N.D5, hat: true },
+      { bass: N.F2, chord: [N.F3, N.A3, N.C4], lead: N.F5, kick: true },
+      { lead: N.C5, hat: true },
+      { bass: N.G2, lead: N.D5, snare: true },
+      { lead: N.B4, hat: true },
+      { bass: N.A2, chord: [N.A3, N.C4, N.E4], lead: N.E5, kick: true },
+      { lead: N.C5, hat: true },
+      { bass: N.D3, lead: N.A4, snare: true },
+      { lead: N.F4, hat: true },
+      { bass: N.G2, chord: [N.G3, N.B3, N.D4], lead: N.D5, kick: true },
+      { lead: N.G4, hat: true },
+      { bass: N.G2, lead: N.B4, snare: true },
+      { lead: N.D5, hat: true },
+    ],
+  },
+
   // Default Broadcast Stage Lobby Theme
   default: {
     stepMs: 260,
@@ -942,6 +969,38 @@ class GameAudioEngine {
         [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
           this.playToneAt(f, now + idx * 0.08, 0.4, 'sine', 0.2 * vol);
         });
+        break;
+      }
+      case 'dice_roll': {
+        // Crisp 20-sided plastic/wooden die rattle settling onto tabletop
+        const offsets = [0, 0.08, 0.15, 0.22, 0.3, 0.39, 0.5, 0.62, 0.78, 0.98];
+        offsets.forEach((t, idx) => {
+          const pitch = 680 + (idx % 3) * 190 - idx * 24;
+          this.playNoiseHitAt(now + t, 0.038, 2200 + (idx % 2) * 900, (0.14 - idx * 0.008) * vol);
+          this.playToneAt(pitch, now + t, 0.042, 'triangle', 0.1 * vol, pitch * 0.72);
+        });
+        this.playToneAt(587.33, now + 1.15, 0.16, 'triangle', 0.18 * vol);
+        this.playToneAt(880, now + 1.24, 0.32, 'sine', 0.24 * vol);
+        break;
+      }
+      case 'paper_scratch': {
+        // Quick pencil strike-through scratch
+        this.playNoiseHitAt(now, 0.09, 3400, 0.18 * vol);
+        this.playNoiseHitAt(now + 0.07, 0.08, 4200, 0.14 * vol);
+        break;
+      }
+      case 'stamp_duplicate': {
+        // Rubber stamp thud + scratch
+        this.playKickAt(now, 0.28 * vol);
+        this.playNoiseHitAt(now + 0.02, 0.11, 1600, 0.2 * vol);
+        this.playFilteredToneAt(196, now, 0.18, 'sawtooth', 0.14 * vol, 900);
+        break;
+      }
+      case 'round_buzzer': {
+        // Loud classic tabletop "pencils down!" buzzer
+        this.playFilteredToneAt(220, now, 0.58, 'sawtooth', 0.26 * vol, 1450);
+        this.playFilteredToneAt(233.08, now, 0.58, 'square', 0.16 * vol, 1250);
+        this.playToneAt(110, now, 0.58, 'triangle', 0.22 * vol);
         break;
       }
       case 'victory': {
